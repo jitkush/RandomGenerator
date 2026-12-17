@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vite/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+.firebase/
+firebase-debug.log*
+*-debug.log
+
+.DS_Store
+Thumbs.db
