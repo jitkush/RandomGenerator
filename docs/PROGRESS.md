@@ -14,12 +14,18 @@
 
 ## Verification results
 
-- Pending execution of Phase 1 checks.
+- TypeScript type check: passed.
+- ESLint: passed.
+- Vitest: passed (1 test).
+- Production build: passed.
+- Local development startup: passed; HTTP 200 from the local Vite server.
+- Baseline commit: 0886e8f.
 
 ## Known limitations
 
 - No inventory, CSV, bill-generation, Firebase, authentication or database implementation is included in Phase 1.
 - The detailed algorithm, tolerance semantics, fallback behavior, GST rounding and database transaction design remain unspecified.
+- npm audit reports 1 moderate and 3 critical dependency vulnerabilities; remediation was not applied automatically or forced.
 
 ## Decisions requiring approval
 
