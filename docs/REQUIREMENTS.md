@@ -17,6 +17,10 @@ Report row numbers and reasons. Skip incomplete rows and allow the remaining val
 
 Ignore trailing blank lines and allow whitespace around quoted fields. Collapse spacing in display names while preserving capitalization. A header-only file must report “No inventory records found” and remain ineligible.
 
+### Master inventory backup before every CSV import
+
+For each approved CSV upload, create and verify a recoverable backup of the entire master inventory before applying any changes. Include unchanged entries and capture an empty inventory on the first import. If backup creation or verification fails, stop the import and leave the master unchanged. Apply the approved changes only to the version captured by the backup.
+
 ## Reconciliation
 
 5. Accept an actual sales target including 3% GST. Apply the approved ₹1 (100 paise) tolerance to the pre-tax target. For example, ₹103 inclusive corresponds to ₹100 before tax. The tolerance is measured against ₹100.

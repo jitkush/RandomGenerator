@@ -11,6 +11,10 @@ The [requirements](REQUIREMENTS.md) record agreed behavior. Later decisions rema
 | D3 | Verify and obtain approval before stock changes. Preserve both histories. | Keep previews reversible and approved changes traceable. |
 | D4 | Use browser workers and Firebase Spark with billing disabled. | Keep search off the UI thread and avoid paid infrastructure. |
 
+### D5. Backup before CSV changes (approved 2026-12-18)
+
+Preserve the full pre-import master for every approved CSV import so the exact prior inventory can be recovered. Backup storage, retention and restoration workflow remain open for persistence design within Spark limits.
+
 ## Phase 2 validation rules approved on 2026-12-18
 
 | ID | Approved rule | Example or reason |

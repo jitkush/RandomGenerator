@@ -16,7 +16,8 @@ Draft for review. Phase 1.2 provides the application foundation. This design des
 
 1. Parse CSV into valid rows, incomplete rows, invalid values and file errors. Show row numbers and reasons. Reject structural errors. Skip incomplete rows and block approval if any value is invalid or no valid rows remain.
 2. Group valid rows by inventory key. Preview current, added and resulting quantities for each entry. For example, 6 existing units plus matching rows of 2 and 3 yield 11. A different reference price starts a separate entry.
-3. On approval, verify the preview against current inventory and use the shared write path below. Cancelling leaves stock unchanged.
+3. After approval, verify the preview version and save a complete, recoverable backup of that master version linked to the upload. Stop on any backup failure. Cancelling leaves stock unchanged.
+4. Only after verifying the backup, commit the approved changes through the shared write path. If the master version changed, stop and require a refreshed preview, approval and matching backup. Test backup failure, stale versions, retry safety and recovery of unchanged as well as changed entries.
 
 ## Bill generation
 
