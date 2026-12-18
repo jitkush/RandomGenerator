@@ -29,9 +29,9 @@ For each approved CSV upload, create and verify a recoverable backup of the enti
 
 ## Reconciliation
 
-5. Accept an actual sales target including 3% GST. Apply the approved ₹1 (100 paise) tolerance to the pre-tax target. For example, ₹103 inclusive corresponds to ₹100 before tax. The tolerance is measured against ₹100.
+5. Enter a positive whole-rupee gross target. Gross divided by 1.03 guides search only. Sum actual line amounts at reference prices in integer paise. Calculate CGST and SGST separately, each at 1.5% of that subtotal rounded half up to the nearest paisa. Add both legs, then round half up to the nearest rupee. Show the signed round-off separately (final minus pre-round, from -49 to +50 paise). Only an exact match of that natural final amount to the gross target qualifies. Never balance a discrepancy through tax or a forced adjustment.
 6. Each candidate contains 1–12 distinct entries. Each quantity is a positive integer up to the available stock for that entry.
-7. Use bounded search with greatest common divisor (GCD) checks and pruning. Seek 4–5 distinct valid candidates and return the best two available. Return only verified results, even when fewer than two qualify.
+7. Use bounded search with safe GCD and capacity checks. Seek up to five unique verified candidates, identified by product IDs and quantities independent of line order. Distinguish five found, complete enumeration and budget-limited results. Only complete enumeration with zero candidates proves no match. Return line IDs, names, quantities, reference prices and amounts, subtotal, both taxes, pre-round amount, round-off and final amount. Later ranking selects up to two.
 8. Rank using remaining stock and the number of approved bills since the entry was last used.
 9. Allow only approved small selling-price adjustments. Preserve the inventory reference price and verify the adjusted totals, tax and quantities before presenting a result.
 10. Support single requests and sequential batches. Account for earlier selections when calculating availability for later requests.

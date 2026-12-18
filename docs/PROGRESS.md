@@ -7,9 +7,16 @@
 
 - Phase 2 inventory model and CSV parser completed and approved.
 
-## Current phase
+## Phase 4 status
 
-- Phase 3 stock merge and read-only preview implemented locally for review. No persistent writes, backup storage, UI or optimizer.
+- Baseline commit e249702 includes Phase 3.
+- Phase 4 pure candidate search and verification implemented locally for review. No ranking, worker integration, UI, persistence or stock changes.
+
+### Phase 4 verification on 2026-12-18
+
+Codex passed typecheck, lint, production build and 112 tests in five files, including 35 new cases. Copilot reviewed without fixtures first and proposed split-tax ties, 48/49 paise, 145/146 paise and thirteen 4-paise products. The two singles and their combined 97-paise subtotal all match one rupee. Copilot confirmed this on review and found no concrete defect. Its timing wrapper was blocked before execution. Its separate plain npm test run passed all 112 tests with verified exit code 0.
+
+An independent exhaustive enumeration of the six-product synthetic fixture counted 6, 414, 13, 474 and 1093 matches for gross targets 540, 2442, 2666, 5135 and 5253 respectively. Bounded search returned five per target. Both methods found none for 1000, 425, 485, 753 and 808. The ten searches used 181 to 7240 steps each. The 2000-product synthetic smoke case reached its configured 5000-step limit without a match. Its feasibility remains unknown. These are synthetic work counts, not device benchmarks.
 
 ### Phase 3 verification on 2026-12-18
 
@@ -19,7 +26,7 @@ Copilot proposed repeat-preview IDs, conflicting diagnostics, hash casing and on
 
 ## Pending phases
 
-- Phase 4 and subsequent implementation phases are pending separate approval and specifications.
+- Phase 5 and subsequent implementation phases are pending separate approval and specifications.
 
 ## Phase 2 verification on 2026-12-18
 
@@ -49,7 +56,7 @@ On Node 22.14.0 and npm 10.9.2, engine-strict installation with scripts disabled
 ## Known limitations
 
 - No inventory, CSV, bill-generation, Firebase, authentication or database implementation is included in Phase 1.
-- The detailed algorithm, tolerance semantics, fallback behavior, GST rounding and database transaction design remain unspecified.
+- Ranking, fallback behavior, adjustment limits and database transaction design remain open.
 - Vitest requires Node ^22.12.0, ^24.0.0 or >=26.0.0. Audit results reflect the registry at verification time.
 
 ### Historical audit before remediation
@@ -63,7 +70,6 @@ The full audit previously reported three affected development packages (one mode
 ## Decisions requiring approval
 
 - Any phase transition.
-- Detailed inventory algorithm and reconciliation rules.
-- GST rounding and tolerance semantics.
+- Phase 5 ranking and subsequent adjustment rules.
 - Fallback behavior.
 - Database transaction design.

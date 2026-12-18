@@ -7,7 +7,7 @@ The [requirements](REQUIREMENTS.md) record agreed behavior. Later decisions rema
 | ID | Decision | Reason |
 | --- | --- | --- |
 | D1 | Key stock by normalized name and pre-GST reference price. | Prevent merging different price points. |
-| D2 | Calculate in integer paise and compare pre-tax values within ₹1. | Keep comparisons consistent across devices. |
+| D2 (revised 2026-12-18) | Match the naturally rounded gross exactly using integer paise. | Supersedes the previous pre-tax tolerance. |
 | D3 | Verify and obtain approval before stock changes. Preserve both histories. | Keep previews reversible and approved changes traceable. |
 | D4 | Use browser workers and Firebase Spark with billing disabled. | Keep search off the UI thread and avoid paid infrastructure. |
 
@@ -39,9 +39,14 @@ Phase 2 produces parsed data and diagnostics only. Phase 3 enforces eligibility 
 - D6. Block byte-identical successful imports by SHA-256. Keep this file fingerprint separate from upload IDs, inventory versions and bill recency. No per-product upload flag. Equivalent data with different bytes is user-managed.
 - D7. Block the whole preview if consolidation or addition exceeds the safe integer range. Use normalized names and exact integer paise as the matching key. Preserve absent stock, IDs and bill metadata. Existing display names take precedence. New entries use the first valid spelling in the CSV.
 
+## Phase 4 decisions on 2026-12-18
+
+- D8. Use actual stock prices. Round each 1.5% tax leg separately half up to paise and the resulting gross half up to rupees. For ₹524.50 taxable, CGST and SGST are ₹7.87 each. The ₹540.24 pre-round amount produces a separate −₹0.24 line and ₹540 final. Gross divided by 1.03 is a reference only.
+- D9. Return up to five distinct ID/quantity combinations. Order the search by exact pre-round match, distance to the inverse-tax reference and whole-rupee preference on ties. Do not apply stock or recency scoring here. See [search details](ALGORITHM.md).
+
 ## Later decisions
 
-- Phases 4–5 — Define search budgets, candidate uniqueness, ranking weights, never-used entries, ties and fallback when too few results qualify.
-- Phase 6 — Decide GST rounding, tolerance endpoints, final inclusive reconciliation and allowed adjustment limits.
+- Phase 5 — Decide ranking weights, never-used entries, ties and fallback when too few results qualify.
+- Phase 6 — Decide allowed selling-price adjustment limits. Preserve the approved tax and final matching rules.
 - Phase 7 — Decide approval per bill or per batch and recovery after partial failure.
 - Phases 8–10 — Approve access rules, transaction size limits, retry handling and release checks.

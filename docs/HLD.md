@@ -28,9 +28,9 @@ Draft for review. Phase 1.2 provides the application foundation. This design des
 
 ## Bill generation
 
-1. Send the inclusive target, stock snapshot and approved-use history to the worker. Derive the pre-tax target using the agreed rounding rule.
-2. Search within stock and entry limits. Prune only when a branch cannot reach the permitted range. An exact-target GCD mismatch alone cannot exclude nearby valid amounts or allowed adjustments.
-3. Recalculate each candidate independently from its lines. Check quantities, distinct entries, adjustments, pre-tax difference, GST and inclusive total. Rank verified results and show up to two. Distinguish an exhausted search budget from a proven absence of matches.
+1. Supply a read-only stock snapshot and whole-rupee gross to the pure Phase 4 search. Keep the exact inverse-tax reference separate from the target. Worker integration is deferred.
+2. Search the actual subtotals that naturally round to the requested gross. See [candidate search](ALGORITHM.md) for bounds, limits and ordering.
+3. Recheck each line against original stock, recompute split GST and signed round-off and require exact final equality. Expose whether the search stopped early, exhausted the possibilities or reached its budget. Phase 5 will rank verified results and select up to two.
 4. For batches, deduct selected quantities from a temporary snapshot in order. Recalculate dependent results if an earlier selection changes. Only approved bills affect permanent recency.
 
 ## Proposed write path
