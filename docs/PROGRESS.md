@@ -7,13 +7,19 @@
 
 ## Current phase
 
-- Phase 1: Minimal application foundation. Stopped for approval before Phase 2.
+- Phase 2 complete. The inventory model and CSV parser passed both review rounds and received user approval.
 
 ## Pending phases
 
-- Phase 2 and subsequent implementation phases are pending separate approval and specifications.
+- Phase 3 and subsequent implementation phases are pending separate approval and specifications.
 
-## Verification results
+## Phase 2 verification on 2026-12-18
+
+Implemented [P1–P5](DECISIONS.md) in src/inventory.ts with diagnostics and eligibility only. No persistence, merging or UI changes. Input is decoded CSV text. Required header names are case-sensitive after trimming. Extra columns are ignored when row widths match. Trailing blank lines are ignored. Internal blank lines fail the field count check.
+
+Node 22.14.0 typecheck, lint, Vitest (24 inventory cases and one existing heading test) and production build passed. Copilot independently reviewed the initial parser without test fixtures or results. Local checks of its ten scenarios plus nine controls found no confirmed rule violation. Four expectations required corrections for quote escaping, header placement and the safe paise boundary. The subsequent four approved refinements have ten additional regression cases. All 35 tests passed locally. The second Copilot review found no defects in the refined parser or tests. Additional in-memory checks confirmed rejection of duplicate productName, quantity and referencePrice headers. Phase 3 requires separate approval.
+
+## Phase 1 verification results
 
 - TypeScript type check: passed.
 - ESLint: passed.

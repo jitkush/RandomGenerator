@@ -1,0 +1,36 @@
+# Inventory Optimizer high-level design
+
+Draft for review. Phase 1.2 provides the application foundation. This design describes future phases under the [requirements](REQUIREMENTS.md) and [decision log](DECISIONS.md).
+
+## Components
+
+| Component | Responsibility |
+| --- | --- |
+| React dashboard | Collect CSV files and sales targets, display diagnostics and alternatives, collect explicit approval. |
+| TypeScript domain modules | Parse fields, identify products, calculate stock changes, search, rank and verify results without UI or database dependencies. |
+| Web Worker | Run calculations on a versioned inventory snapshot. Return results with the request ID and snapshot version. Discard stale results in the dashboard. |
+| Firebase adapter | Sign in the single authorized user, read inventory and submit approved changes. Restrict access through Firestore rules. |
+| Firebase Hosting | Serve the static Vite build and worker assets within Spark. |
+
+## Stock upload
+
+1. Parse CSV into valid rows, incomplete rows, invalid values and file errors. Show row numbers and reasons. Reject structural errors. Skip incomplete rows and block approval if any value is invalid or no valid rows remain.
+2. Group valid rows by inventory key. Preview current, added and resulting quantities for each entry. For example, 6 existing units plus matching rows of 2 and 3 yield 11. A different reference price starts a separate entry.
+3. On approval, verify the preview against current inventory and use the shared write path below. Cancelling leaves stock unchanged.
+
+## Bill generation
+
+1. Send the inclusive target, stock snapshot and approved-use history to the worker. Derive the pre-tax target using the agreed rounding rule.
+2. Search within stock and entry limits. Prune only when a branch cannot reach the permitted range. An exact-target GCD mismatch alone cannot exclude nearby valid amounts or allowed adjustments.
+3. Recalculate each candidate independently from its lines. Check quantities, distinct entries, adjustments, pre-tax difference, GST and inclusive total. Rank verified results and show up to two. Distinguish an exhausted search budget from a proven absence of matches.
+4. For batches, deduct selected quantities from a temporary snapshot in order. Recalculate dependent results if an earlier selection changes. Only approved bills affect permanent recency.
+
+## Proposed write path
+
+Bind approval to the reviewed changes and inventory version. Recheck the version and stock bounds in a Firestore transaction. Record the inventory change, version history and transaction together. Use a stable operation ID to prevent duplicate application on retry. If stock changed, refresh and request a new review. On uncertain completion, check the operation ID before retrying.
+
+Before persistence work, validate which invariants Firestore rules can enforce, how large uploads fit transaction limits and how failures are surfaced. Never report success until the write is confirmed.
+
+## Verification plan
+
+Test parser diagnostics and price conversion first. Then cover additive merges, bounded search against small exhaustive examples, GST boundaries, ranking and batch stock conservation. Before release, exercise concurrent approvals, duplicate retries, unauthorized access and worker responsiveness on desktop, Android Chrome and iOS Safari.

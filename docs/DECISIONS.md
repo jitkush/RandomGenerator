@@ -1,0 +1,39 @@
+# Decision log
+
+The [requirements](REQUIREMENTS.md) record agreed behavior. Later decisions remain open. Record the approval date, rationale and any superseded decision when a proposal is accepted.
+
+## Established decisions
+
+| ID | Decision | Reason |
+| --- | --- | --- |
+| D1 | Key stock by normalized name and pre-GST reference price. | Prevent merging different price points. |
+| D2 | Calculate in integer paise and compare pre-tax values within ₹1. | Keep comparisons consistent across devices. |
+| D3 | Verify and obtain approval before stock changes. Preserve both histories. | Keep previews reversible and approved changes traceable. |
+| D4 | Use browser workers and Firebase Spark with billing disabled. | Keep search off the UI thread and avoid paid infrastructure. |
+
+## Phase 2 validation rules approved on 2026-12-18
+
+| ID | Approved rule | Example or reason |
+| --- | --- | --- |
+| P1 | Trim leading and trailing whitespace, collapse each internal whitespace run to one space, then lowercase the entire name before comparison. Collapse display whitespace too and preserve capitalization. | `"  TEA   Pack  "` becomes `tea pack`. Matching stock also requires the same reference price. |
+| P2 | Require productName, quantity and referencePrice headers in any order. Support UTF-8, quoted commas and escaped quotes. | Reject missing or duplicate required headers and broken quoting because field boundaries may be unreliable. |
+| P3 | Require positive whole quantities and positive decimal rupee prices with at most two fractional digits. Reject unsafe integer conversions. | 12.50 becomes 1250 paise. Never silently round 12.505. |
+| P4 | Report source row and reason. Treat blank required cells as incomplete. Classify nonblank invalid values separately, even alongside blanks. Treat inconsistent field counts as structural errors. | A negative quantity must remain visible even if the name is missing. |
+| P5 | Reject structural errors for the file. Block approval for any invalid value. Allow preview of valid rows alongside skipped incomplete rows. Require at least one valid row and explicit approval to apply. | For one valid row plus one blank price, offer the valid row. For one valid row plus quantity −2, require correction. |
+
+Phase 2 produces parsed data and diagnostics only. Phase 3 would enforce preview eligibility and handle merging.
+
+## Approved CSV refinements on 2026-12-18
+
+- Ignore trailing blank or whitespace-only lines. Internal blank lines still fail the field count check. A comma-delimited row with missing cells still receives diagnostics.
+- Allow whitespace outside quoted fields. Reject stray text after closing quotes.
+- Show RED Apple for a name entered as RED   Apple. Compare it as red apple.
+- Return an empty diagnostic with the message “No inventory records found” for a header-only file. Keep approval disabled.
+
+## Later decisions
+
+- Phase 3 — Decide how to warn about repeated uploads and handle overflow when adding stock.
+- Phases 4–5 — Define search budgets, candidate uniqueness, ranking weights, never-used entries, ties and fallback when too few results qualify.
+- Phase 6 — Decide GST rounding, tolerance endpoints, final inclusive reconciliation and allowed adjustment limits.
+- Phase 7 — Decide approval per bill or per batch and recovery after partial failure.
+- Phases 8–10 — Approve access rules, transaction size limits, retry handling and release checks.

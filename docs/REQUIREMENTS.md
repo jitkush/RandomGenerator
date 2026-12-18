@@ -1,24 +1,36 @@
-# Approved high-level requirements
+# Inventory Optimizer requirements
 
-1. Single-user application with a mobile-friendly dashboard.
-2. Dashboard contains Upload Stock and Generate Bill.
-3. CSV inventory contains productName, quantity and reference selling price.
-4. Products are identified using normalized product name and reference price.
-5. Matching stock uploads increase quantity; unmatched products create new records.
-6. Identical product names with different reference prices represent distinct inventory entries.
-7. Generate candidate item combinations for reconciliation with actual sales amounts.
-8. The entered target amount includes GST, currently configured at 3%.
-9. Each candidate contains between 1 and 12 distinct inventory entries with positive integer quantities bounded by available stock.
-10. Prefer combinations within the approved ₹1 tolerance.
-11. Search for multiple candidate combinations and return the two highest-ranked available results.
-12. Product ranking considers remaining quantity and the gap since last approved use.
-13. Support approved small selling-price adjustments without modifying the reference stock price.
-14. Support single and sequential batch requests.
-15. Update inventory only after explicit approval of a verified transaction.
-16. Preserve inventory version history and transaction history.
-17. Execute calculation logic in Web Workers.
-18. Use Firebase Authentication, Firestore and Firebase Hosting within the free Spark plan.
-19. Support desktop browsers, Android Chrome and iOS Safari.
-20. Exclude Tally integration, AI/ML, a separate backend server and paid APIs.
+These rules describe the target application. See [progress](PROGRESS.md) for implementation status and the [decision log](DECISIONS.md) for open questions.
 
-Detailed algorithm rules, tolerance semantics, fallback conditions, GST rounding and database transaction design require their respective phase specifications before implementation.
+## Inventory
+
+1. Provide one user with a mobile-friendly dashboard containing Upload Stock and Generate Bill.
+2. Read product name, quantity and pre-GST reference selling price from CSV. Report and skip incomplete rows. Never infer missing values.
+3. Trim leading and trailing whitespace, collapse each internal whitespace run to one space, then lowercase the entire name before comparison. Identify an entry by normalized product name and reference price in integer paise. Add uploaded quantity to a match. Create an entry for a new key. Different prices for the same name remain separate.
+4. Never allow negative stock. Use integer paise for all monetary calculations.
+
+### Approved CSV validation
+
+Require productName, quantity and referencePrice in any order. Reject malformed structure. Accept only positive whole quantities and positive pre-GST prices with at most two decimal places.
+
+Report row numbers and reasons. Skip incomplete rows and allow the remaining valid rows to proceed to preview. Any nonblank invalid value blocks approval of the entire upload, even if another field is blank. Require at least one valid row and explicit approval before applying stock changes. See [rules P1–P5](DECISIONS.md).
+
+Ignore trailing blank lines and allow whitespace around quoted fields. Collapse spacing in display names while preserving capitalization. A header-only file must report “No inventory records found” and remain ineligible.
+
+## Reconciliation
+
+5. Accept an actual sales target including 3% GST. Apply the approved ₹1 (100 paise) tolerance to the pre-tax target. For example, ₹103 inclusive corresponds to ₹100 before tax. The tolerance is measured against ₹100.
+6. Each candidate contains 1–12 distinct entries. Each quantity is a positive integer up to the available stock for that entry.
+7. Use bounded search with greatest common divisor (GCD) checks and pruning. Seek 4–5 distinct valid candidates and return the best two available. Return only verified results, even when fewer than two qualify.
+8. Rank using remaining stock and the number of approved bills since the entry was last used.
+9. Allow only approved small selling-price adjustments. Preserve the inventory reference price and verify the adjusted totals, tax and quantities before presenting a result.
+10. Support single requests and sequential batches. Account for earlier selections when calculating availability for later requests.
+11. Require explicit approval of a verified transaction before changing stock. Preserve inventory version history and transaction history.
+
+## Platform
+
+12. Use React, TypeScript and Vite. Run calculations in Web Workers. Keep business logic independent of React and Firebase.
+13. Use Firebase Authentication, Firestore and Hosting within Spark. Keep billing disabled.
+14. Support desktop browsers, Android Chrome and iOS Safari. Exclude Tally integration, AI/ML inference, paid APIs and a separate backend.
+
+See the proposed [high-level design](HLD.md) for data flow and verification boundaries.
