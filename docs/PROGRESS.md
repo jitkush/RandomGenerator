@@ -3,10 +3,11 @@
 ## Completed phases
 
 - Phase 0: Environment verification and Firebase CLI/project-access verification.
+- Phase 1.2 dependency remediation within Phase 1, verified 2026-12-17. See [collaboration record](COLLABORATION.md).
 
 ## Current phase
 
-- Phase 1: Minimal application foundation.
+- Phase 1: Minimal application foundation. Stopped for approval before Phase 2.
 
 ## Pending phases
 
@@ -21,11 +22,25 @@
 - Local development startup: passed; HTTP 200 from the local Vite server.
 - Baseline commit: 0886e8f.
 
+### Phase 1.2 verification
+
+The user approved the Vitest major upgrade. The starting working tree already resolved Vite 7.3.8 and Vitest 3.2.7 with caret ranges. Pinned Vite 7.3.8 and upgraded to exact Vitest 5.1.2. All direct versions match the lockfile. No other direct dependencies changed.
+
+On Node 22.14.0 and npm 10.9.2, engine-strict installation with scripts disabled, npm ls --all, typecheck, lint, Vitest (one heading test), production build and loopback Vite startup (HTTP 200) passed. Both full and production-only npm audits reported zero vulnerabilities. The tree uses @vitest/mocker 5.1.2 and no longer includes tinypool.
+
 ## Known limitations
 
 - No inventory, CSV, bill-generation, Firebase, authentication or database implementation is included in Phase 1.
 - The detailed algorithm, tolerance semantics, fallback behavior, GST rounding and database transaction design remain unspecified.
-- npm audit reports 1 moderate and 3 critical dependency vulnerabilities; remediation was not applied automatically or forced.
+- Vitest requires Node ^22.12.0, ^24.0.0 or >=26.0.0. Audit results reflect the registry at verification time.
+
+### Historical audit before remediation
+
+The full audit previously reported three affected development packages (one moderate and two critical). The production audit was clean. The advisories involved Vitest 3.2.7 and transitive @vitest/mocker/tinypool dependencies.
+  - GHSA-82fw-gwwq-j7x9 (moderate): @vitest/mocker path traversal/arbitrary file read.
+  - GHSA-qxg6-89mg-rqv8 (moderate): @vitest/mocker code injection via manual mock registration.
+  - GHSA-5gmw-xhrv-c9v3 (critical): tinypool prototype-pollution gadget in worker options leading to RCE.
+  - GHSA-85c8-ppgw-ccpr (critical): tinypool prototype-pollution gadget in run() options leading to RCE.
 
 ## Decisions requiring approval
 
