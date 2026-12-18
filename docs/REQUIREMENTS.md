@@ -17,6 +17,12 @@ Report row numbers and reasons. Skip incomplete rows and allow the remaining val
 
 Ignore blank and whitespace-only lines between records and at the end and allow whitespace around quoted fields. Collapse spacing in display names while preserving capitalization. A header-only file must report “No inventory records found” and remain ineligible.
 
+### Stock preview
+
+Hash the original file bytes with SHA-256. Block identical content after a successful import even under a different name. Failed and cancelled attempts do not count. Users manage reordered or resaved files whose bytes differ.
+
+Consolidate matching CSV rows, then add them to matching master quantities. Reject unsafe totals at either step and reject invalid master entries, duplicate IDs or duplicate master keys. Preserve existing IDs, display names and bill history. Assign provisional IDs only to new keys. Show new, updated and unchanged entries with before, added and after quantities. Keep skipped-row diagnostics and blocking reasons. A blocked preview exposes no partial changes. Previewing never writes stock or history.
+
 ### Master inventory backup before every CSV import
 
 For each approved CSV upload, create and verify a recoverable backup of the entire master inventory before applying any changes. Include unchanged entries and capture an empty inventory on the first import. If backup creation or verification fails, stop the import and leave the master unchanged. Apply the approved changes only to the version captured by the backup.

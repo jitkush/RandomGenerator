@@ -19,6 +19,13 @@ Draft for review. Phase 1.2 provides the application foundation. This design des
 3. After approval, verify the preview version and save a complete, recoverable backup of that master version linked to the upload. Stop on any backup failure. Cancelling leaves stock unchanged.
 4. Only after verifying the backup, commit the approved changes through the shared write path. If the master version changed, stop and require a refreshed preview, approval and matching backup. Test backup failure, stale versions, retry safety and recovery of unchanged as well as changed entries.
 
+## Phase 3 module boundaries
+
+1. Call csvPreview.ts previewCsv(bytes, context, nextId) with an ArrayBuffer, versioned master snapshot and history of applied, failed and cancelled uploads. It snapshots inputs, decodes strict UTF-8 for parseInventoryCsv and hashes the same original bytes with Web Crypto. Decode or digest failures reject the promise and must stop the caller.
+2. uploadPreview.ts previewUpload accepts the Phase 2 ImportResult, version, master, SHA-256 hex and successful hashes. It returns version, sha256, issues, errors, changes and eligibleForApproval. Eligibility alone grants no approval.
+3. stockMerge.ts planStock builds the read-only change list. StockItem adds a stable ID and nullable lastApprovedBill sequence. Existing entries stay in master order, followed by new keys in CSV order. Call createPreviewIds(generate) once per upload and reuse it for repeated previews. Supply a trusted local generator without persistent side effects. Discard the helper when the upload ends.
+4. Persistence integration must recheck the master version and successful-file history at application time. Require explicit approval and a verified full backup under D5. Commit stock and history atomically with a separate operation ID for safe retries. Backup storage, retention and restoration remain open.
+
 ## Bill generation
 
 1. Send the inclusive target, stock snapshot and approved-use history to the worker. Derive the pre-tax target using the agreed rounding rule.

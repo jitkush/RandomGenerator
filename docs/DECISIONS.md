@@ -25,7 +25,7 @@ Preserve the full pre-import master for every approved CSV import so the exact p
 | P4 | Report source row and reason. Treat blank required cells as incomplete. Classify nonblank invalid values separately, even alongside blanks. Treat inconsistent field counts as structural errors. | A negative quantity must remain visible even if the name is missing. |
 | P5 | Reject structural errors for the file. Block approval for any invalid value. Allow preview of valid rows alongside skipped incomplete rows. Require at least one valid row and explicit approval to apply. | For one valid row plus one blank price, offer the valid row. For one valid row plus quantity −2, require correction. |
 
-Phase 2 produces parsed data and diagnostics only. Phase 3 would enforce preview eligibility and handle merging.
+Phase 2 produces parsed data and diagnostics only. Phase 3 enforces eligibility and previews the merge.
 
 ## Approved CSV refinements on 2026-12-18
 
@@ -34,9 +34,13 @@ Phase 2 produces parsed data and diagnostics only. Phase 3 would enforce preview
 - Show RED Apple for a name entered as RED   Apple. Compare it as red apple.
 - Return an empty diagnostic with the message “No inventory records found” for a header-only file. Keep approval disabled.
 
+## Phase 3 decisions on 2026-12-18
+
+- D6. Block byte-identical successful imports by SHA-256. Keep this file fingerprint separate from upload IDs, inventory versions and bill recency. No per-product upload flag. Equivalent data with different bytes is user-managed.
+- D7. Block the whole preview if consolidation or addition exceeds the safe integer range. Use normalized names and exact integer paise as the matching key. Preserve absent stock, IDs and bill metadata. Existing display names take precedence. New entries use the first valid spelling in the CSV.
+
 ## Later decisions
 
-- Phase 3 — Decide how to warn about repeated uploads and handle overflow when adding stock.
 - Phases 4–5 — Define search budgets, candidate uniqueness, ranking weights, never-used entries, ties and fallback when too few results qualify.
 - Phase 6 — Decide GST rounding, tolerance endpoints, final inclusive reconciliation and allowed adjustment limits.
 - Phase 7 — Decide approval per bill or per batch and recovery after partial failure.
