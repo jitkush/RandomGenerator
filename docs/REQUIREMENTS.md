@@ -15,7 +15,7 @@ Require productName, quantity and referencePrice in any order. Reject malformed 
 
 Report row numbers and reasons. Skip incomplete rows and allow the remaining valid rows to proceed to preview. Any nonblank invalid value blocks approval of the entire upload, even if another field is blank. Require at least one valid row and explicit approval before applying stock changes. See [rules P1–P5](DECISIONS.md).
 
-Ignore trailing blank lines and allow whitespace around quoted fields. Collapse spacing in display names while preserving capitalization. A header-only file must report “No inventory records found” and remain ineligible.
+Ignore blank and whitespace-only lines between records and at the end and allow whitespace around quoted fields. Collapse spacing in display names while preserving capitalization. A header-only file must report “No inventory records found” and remain ineligible.
 
 ### Master inventory backup before every CSV import
 

@@ -54,6 +54,12 @@ function* records(text: string) {
       }
     } else if (char === ',' || char === '\n' || char === undefined) {
       if (char === undefined && text.endsWith('\n')) return
+      // Skip only unquoted blank lines after the header, keeping physical line numbers.
+      if (row > 1 && char === '\n' && !closed && !cells.length && !value.trim()) {
+        value = ''
+        row = ++line
+        continue
+      }
       cells.push(value)
       value = ''
       closed = false

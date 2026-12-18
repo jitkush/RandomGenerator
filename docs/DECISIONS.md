@@ -29,7 +29,7 @@ Phase 2 produces parsed data and diagnostics only. Phase 3 would enforce preview
 
 ## Approved CSV refinements on 2026-12-18
 
-- Ignore trailing blank or whitespace-only lines. Internal blank lines still fail the field count check. A comma-delimited row with missing cells still receives diagnostics.
+- Ignore blank or whitespace-only lines between records and at the end. Preserve physical line numbers and quoted content. A comma-delimited row with missing cells still receives diagnostics.
 - Allow whitespace outside quoted fields. Reject stray text after closing quotes.
 - Show RED Apple for a name entered as RED   Apple. Compare it as red apple.
 - Return an empty diagnostic with the message “No inventory records found” for a header-only file. Keep approval disabled.

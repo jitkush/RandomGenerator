@@ -57,7 +57,21 @@ it('accepts whitespace around quoted fields and preserves capitalization', () =>
     normalizedName: 'a, "premium" tea', quantity: 2, referencePricePaise: 1250 }])
 })
 
-it.each(['Tea,1,2\n\nCoffee,1,3', '"Tea" x,1,2', '"Tea" "Cup",1,2', 'Tea,1\nCoffee,2,3'])(
+it.each(['\n', '\r\n \t\r\n', '\n\n\n'])('skips blank lines between records %j', gap => {
+  const result = parse('Tea,1,2\n' + gap + 'Coffee,1,3')
+  expect(result.eligibleForApproval).toBe(true)
+  expect(result.issues).toEqual([])
+  expect(result.rows.map(r => r.productName)).toEqual(['Tea', 'Coffee'])
+})
+
+it('preserves source lines across gaps and multiline quoted fields', () => {
+  const result = parse('\n"Red\n\nTea",1,2\n \t\nCoffee,-1,3\n\nMilk,2,5')
+  expect(result.rows).toMatchObject([{ row: 3, productName: 'Red Tea' }, { row: 9, productName: 'Milk' }])
+  expect(result.issues).toMatchObject([{ row: 7, kind: 'invalid', field: 'quantity' }])
+  expect(result.eligibleForApproval).toBe(false)
+})
+
+it.each(['"  "\nCoffee,1,3','"Tea" x,1,2', '"Tea" "Cup",1,2', 'Tea,1\nCoffee,2,3'])(
   'rejects malformed records without partial approval %j', input => {
     expect(parse(input)).toMatchObject({ rows: [], eligibleForApproval: false, issues: [{ kind: 'structure' }] })
   })
