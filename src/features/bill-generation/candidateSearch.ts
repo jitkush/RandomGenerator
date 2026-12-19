@@ -1,6 +1,6 @@
 import { billTotals, grossPaise, matchingSubtotals } from './billMath'
 import { indexStock, validateCandidate, type BillLine, type Candidate } from './billValidation'
-import type { StockItem } from './stockMerge'
+import type { StockItem } from '../../domain/inventory'
 
 function gcd(a: bigint, b: bigint): bigint {
   while (b) [a, b] = [b, a % b]

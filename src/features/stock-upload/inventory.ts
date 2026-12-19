@@ -1,13 +1,4 @@
-export interface InventoryEntry {
-  productName: string
-  normalizedName: string
-  quantity: number
-  referencePricePaise: number
-}
-
-export function inventoryKey(entry: InventoryEntry): string {
-  return JSON.stringify([entry.normalizedName, entry.referencePricePaise])
-}
+import type { InventoryEntry } from '../../domain/inventory'
 
 const required = ['productName', 'quantity', 'referencePrice'] as const
 type Field = typeof required[number]

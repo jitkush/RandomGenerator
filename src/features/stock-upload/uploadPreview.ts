@@ -1,5 +1,6 @@
 import type { Diagnostic, ImportResult } from './inventory'
-import { planStock, type StockChange, type StockItem } from './stockMerge'
+import { planStock, type StockChange } from './stockMerge'
+import type { StockItem } from '../../domain/inventory'
 
 export async function fileSha256(bytes: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes)

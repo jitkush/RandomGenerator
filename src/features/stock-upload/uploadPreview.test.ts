@@ -2,7 +2,8 @@
 import { expect, it, vi } from 'vitest'
 import { parseInventoryCsv } from './inventory'
 import { fileSha256, previewUpload, type PreviewInput } from './uploadPreview'
-import { createPreviewIds, type StockItem } from './stockMerge'
+import { createPreviewIds } from './stockMerge'
+import type { StockItem } from '../../domain/inventory'
 
 const tea: StockItem = { id: 'T', productName: 'Tea', normalizedName: 'tea',
   quantity: 6, referencePricePaise: 1000, lastApprovedBill: 7 }

@@ -1,9 +1,4 @@
-import { inventoryKey, type InventoryEntry } from './inventory'
-
-export type StockItem = Readonly<InventoryEntry & {
-  id: string
-  lastApprovedBill: number | null
-}>
+import { inventoryKey, type InventoryEntry, type StockItem } from '../../domain/inventory'
 
 export type StockChange = Readonly<{
   item: StockItem
