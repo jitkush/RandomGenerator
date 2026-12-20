@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner() {
+      return request.auth != null && request.auth.uid == 'demo-owner';
+    }
+    function master() {
+      return getAfter(/databases/$(database)/documents/state/master).data;
+    }
+    function counter() {
+      return getAfter(/databases/$(database)/documents/state/counter).data.lastBillNumber;
+    }
+    function payload() {
+      return request.resource.data.payload is string && request.resource.data.payload.size() <= 768000;
+    }
+    function validHistory() {
+      let data = request.resource.data;
+      let prior = resource == null ? [] : resource.data.history;
+      return data.history is list && data.history.size() == prior.size() + 1
+        && data.history[prior.size()] is string
+        && data.history == prior.concat([data.history[prior.size()]]);
+    }
+    function validBackup() {
+      let data = request.resource.data;
+      return data.kind == 'bill' ? data.backup == '' :
+        data.backup.matches('master_bkp_[0-9]+_[a-zA-Z0-9_-]+') &&
+        (data.kind == 'upload'
+          ? get(/databases/$(database)/documents/inventoryBackups/$(data.backup)).data.payload ==
+            (resource == null ? '{"version":0,"approvedBill":0,"master":[]}' : resource.data.payload)
+          : resource.data.kind == 'upload' && data.backup == resource.data.backup);
+    }
+    function newOperation() {
+      let data = request.resource.data;
+      let marker = /databases/$(database)/documents/operations/$(data.operation);
+      return !exists(marker) && getAfter(marker).data.version == data.version
+        && getAfter(marker).data.receipt == data.history[data.history.size() - 1];
+    }
+    match /operations/{id} {
+      allow get: if owner();
+      allow create: if owner() && request.resource.data.keys().hasOnly(['version','receipt'])
+        && master().operation == id && master().version == request.resource.data.version
+        && request.resource.data.receipt == master().history[master().history.size() - 1];
+    }
+    match /state/master {
+      allow get: if owner();
+      allow create, update: if owner() && payload()
+        && request.resource.data.keys().hasOnly(['version','payload','number','operation','kind','history','backup'])
+        && validHistory() && validBackup() && newOperation()
+        && request.resource.data.operation is string && request.resource.data.operation.size() > 0
+        && request.resource.data.version is int && request.resource.data.number == counter()
+        && (resource == null
+          ? request.resource.data.version == 1 && request.resource.data.kind == 'upload' && counter() == 0
+          : request.resource.data.version == resource.data.version + 1 &&
+            (request.resource.data.kind == 'bill'
+              ? counter() == resource.data.number + 1
+              : request.resource.data.kind in ['upload','restore'] && counter() == resource.data.number));
+    }
+    match /state/counter {
+      allow get: if owner();
+      allow create, update: if owner() && request.resource.data.keys().hasOnly(['lastBillNumber','updatedAt'])
+        && request.resource.data.updatedAt == request.time && request.resource.data.lastBillNumber is int
+        && request.resource.data.lastBillNumber == master().number
+        && (resource == null ? master().version == 1 && master().number == 0
+          : master().kind == 'bill' && master().number == resource.data.lastBillNumber + 1
+          && getAfter(/databases/$(database)/documents/bills/$(string(master().number))).data.savedAt == request.time);
+    }
+    match /state/clock {
+      allow get: if owner();
+      allow create, update: if owner() && request.resource.data.keys().hasOnly(['now'])
+        && request.resource.data.now == request.time;
+    }
+    match /inventoryBackups/{id} {
+      allow get: if owner();
+      allow create: if owner() && id.matches('master_bkp_[0-9]+_[a-zA-Z0-9_-]+') && payload()
+        && request.resource.data.keys().hasOnly(['payload','createdAt'])
+        && request.resource.data.createdAt == request.time;
+    }
+    match /bills/{id} {
+      allow read: if owner();
+      allow create: if owner() && payload() && request.resource.data.keys().hasOnly(['payload','savedAt','number'])
+        && request.resource.data.savedAt == request.time && master().kind == 'bill'
+        && request.resource.data.number == counter() && id == string(counter())
+        && getAfter(/databases/$(database)/documents/state/counter).data.updatedAt == request.time;
+      allow delete: if owner() && resource.data.savedAt + duration.value(7, 'd') <= request.time;
+    }
+  }
+}

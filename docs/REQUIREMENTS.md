@@ -27,6 +27,8 @@ Consolidate matching CSV rows, then add them to matching master quantities. Reje
 
 For each approved CSV upload, create and verify a recoverable backup of the entire master inventory before applying any changes. Include unchanged entries and capture an empty inventory on the first import. If backup creation or verification fails, stop the import and leave the master unchanged. Apply the approved changes only to the version captured by the backup.
 
+Only the latest successful upload has an active rollback snapshot. It does not expire. Require a preview and separate confirmation for one restore. Check the saved-bill counter, inventory version and contents at review and publication. A saved bill or another stock change blocks the old rollback. A mere preview does not. Restore as a new version without deleting upload hashes or resetting bill numbers.
+
 ## Reconciliation
 
 5. Enter a positive whole-rupee gross target. Gross divided by 1.03 guides search only. Use integer paise and reference prices for search. For a manual preview use the agreed transaction prices in rule 9. Calculate CGST and SGST separately, each at 1.5% of that subtotal rounded half up to the nearest paisa. Add both legs, then round half up to the nearest rupee. Show the signed round-off separately (final minus pre-round, from -49 to +50 paise). Only an exact match of that natural final amount to the gross target qualifies. Never balance a discrepancy through tax or a forced adjustment.
@@ -34,8 +36,8 @@ For each approved CSV upload, create and verify a recoverable backup of the enti
 7. Use bounded search with safe GCD and capacity checks. Seek up to five unique verified candidates, identified by product IDs and quantities independent of line order. Distinguish five found, complete enumeration and budget-limited results. Only complete enumeration with zero candidates proves no match. Return line IDs, names, quantities, reference prices and amounts, subtotal, both taxes, pre-round amount, round-off and final amount. Recommend the first two verified candidates, or fewer when unavailable.
 8. Phase 5: positive on-hand quantity descending, then never used first and older approved bill gaps first in bands 0-4, 5-9, etc., then ascending ID. Search 11+ stock only first. Only exhausted zero unlocks combined fallback, allowing at most two units total from snapshot quantities 1-10, including low-only baskets. Stop at five distinct verified exact matches, recommend first two. Share a single visit budget. Limited is incomplete. Preserve Phase 4 baseline and fixed split GST and separate round-off, exact final gross, stock and 12-line limits.
 9. For a manually selected basket, require one customer-agreed change of +50, -50, +100 or -100 paise per unit on exactly one product. Keep the sale price positive and safe. Preserve inventory identity and reference prices. Recheck fresh stock, the two-unit low-stock cap, quantities and actual totals. Only an exact final gross is eligible. Preview does not approve or store the bill.
-10. Support single requests and sequential batches. Account for earlier selections when calculating availability for later requests.
-11. Require explicit approval of a verified transaction before changing stock. Preserve inventory version history and transaction history.
+10. Generate one bill at a time. Only explicit approval saves a verified bill. Atomically assign lastBillNumber + 1, deduct stock, advance the inventory version and update approved product recency. No number reservation, reuse or reset. This tool does not issue GST invoices.
+11. Require explicit approval of a verified transaction before changing stock. Preserve version and operation markers. Show only saved bills from the last 168 hours. Delete expired contents in bounded passes on subsequent online use without a minimum count. Preserve counters, product recency and duplicate protection.
 
 ## Platform
 

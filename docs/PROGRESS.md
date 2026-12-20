@@ -7,6 +7,13 @@
 
 - Phase 2 inventory model and CSV parser completed and approved.
 
+## Phase 8 local verification
+
+- Added synthetic stock uploads, verified snapshots, one guarded restore, single-bill approval and seven-day history. See [local setup and limits](HLD.md#phase-8-local-storage-boundary).
+- Windows Node 22.14.0, Firebase JS SDK 12.19.0, rules-unit-testing 5.0.0, Firestore emulator 1.23.0 and local Java 25. Firebase packages are pinned development dependencies.
+- Codex passed typecheck, lint, build and 156 default tests. Copilot independently reviewed the storage contract and ran npm test with 156 passes. Its review prompted append-only receipt protection and create-only operation IDs. The default suite skips the separate emulator test.
+- Codex separately passed the loopback Firestore integration test with mock identities. Covered unauthorized access, rollback, immutable history, competing saves, retries, early-delete rejection, aged-content deletion, sequence continuity and adjusted prices. No production sign-in, browser/device certification, real quota tests or durable disaster recovery.
+
 ## Phase 6 local review
 
 - Added a pure manual price preview and 14 tests. No search changes, automatic adjustments, approval, persistence or UI.
@@ -37,7 +44,7 @@ Copilot proposed repeat-preview IDs, conflicting diagnostics, hash casing and on
 
 ## Pending phases
 
-- Phase 7 and subsequent phases require separate approval and specifications.
+- Phase 7 skipped. Production connection and later phases remain pending.
 
 ## Phase 2 verification on 2026-12-18
 
@@ -67,7 +74,7 @@ On Node 22.14.0 and npm 10.9.2, engine-strict installation with scripts disabled
 ## Known limitations
 
 - No inventory, CSV, bill-generation, Firebase, authentication or database implementation is included in Phase 1.
-- Database transaction design remains open.
+- Production transaction hardening and capacity planning remain open.
 - Vitest requires Node ^22.12.0, ^24.0.0 or >=26.0.0. Audit results reflect the registry at verification time.
 
 ### Historical audit before remediation
@@ -81,6 +88,6 @@ The full audit previously reported three affected development packages (one mode
 ## Decisions requiring approval
 
 - Any phase transition.
-- Phase 7 batch approval and recovery rules.
+- Real authentication, production rules and quota limits.
 
-- Database transaction design.
+- Migration before the demo storage guard and any superseded-backup retention policy.

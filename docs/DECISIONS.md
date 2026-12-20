@@ -13,7 +13,7 @@ The [requirements](REQUIREMENTS.md) record agreed behavior. Later decisions rema
 
 ### D5. Backup before CSV changes (approved 2026-12-18)
 
-Preserve the full pre-import master for every approved CSV import so the exact prior inventory can be recovered. Backup storage, retention and restoration workflow remain open for persistence design within Spark limits.
+Preserve the full pre-import master for every approved CSV import. Keep the active rollback snapshot without expiry. Older snapshots are inactive after replacement. No automatic backup deletion is authorized.
 
 ## Phase 2 validation rules approved on 2026-12-18
 
@@ -52,7 +52,10 @@ Phase 2 produces parsed data and diagnostics only. Phase 3 enforces eligibility 
 
 - D11. Accept only a manually supplied basket and one confirmed per-unit change of plus or minus 50 or 100 paise. Rebuild all lines from fresh stock and use D8 taxes on the sale subtotal. The two-unit limit in D10 applies across the basket. The regular-first search sequence governs automated recommendations only. No automatic fallback to adjusted prices.
 
-## Later decisions
+## Phase 8 decisions
 
-- Phase 7 — Decide approval per bill or per batch and recovery after partial failure.
+- Phase 7 skipped. Single bills only.
+- D12. Undo only the latest successful upload after review and confirmation, subject to version, content and saved-bill guards. Preserve every applied-file marker.
+- D13. Keep bill details for seven rolling days. Retain sequence, recency and operation markers. Use ordinary bounded deletes on online use.
+- D14. Local emulator and synthetic testing only. No deployment, live credentials, paid backups or production writes.
 - Phases 8–10 — Approve access rules, transaction size limits, retry handling and release checks.

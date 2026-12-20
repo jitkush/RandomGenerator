@@ -26,20 +26,20 @@ The following modules live in src/features/stock-upload/. The inventory types an
 1. Call csvPreview.ts previewCsv(bytes, context, nextId) with an ArrayBuffer, versioned master snapshot and history of applied, failed and cancelled uploads. It snapshots inputs, decodes strict UTF-8 for parseInventoryCsv and hashes the same original bytes with Web Crypto. Decode or digest failures reject the promise and must stop the caller.
 2. uploadPreview.ts previewUpload accepts the Phase 2 ImportResult, version, master, SHA-256 hex and successful hashes. It returns version, sha256, issues, errors, changes and eligibleForApproval. Eligibility alone grants no approval.
 3. stockMerge.ts planStock builds the read-only change list. StockItem adds a stable ID and nullable lastApprovedBill sequence. Existing entries stay in master order, followed by new keys in CSV order. Call createPreviewIds(generate) once per upload and reuse it for repeated previews. Supply a trusted local generator without persistent side effects. Discard the helper when the upload ends.
-4. Persistence integration must recheck the master version and successful-file history at application time. Require explicit approval and a verified full backup under D5. Commit stock and history atomically with a separate operation ID for safe retries. Backup storage, retention and restoration remain open.
+4. Recheck master version and successful-file history at application time. Require explicit approval and a verified full backup under D5. Commit stock and history atomically with a separate operation ID for safe retries. See the local storage boundary below.
 
 ## Bill generation
 
 1. Pass a read-only stock snapshot, whole-rupee gross and latest approved bill sequence to recommendBills in candidateSearch.ts. stockPriority.ts orders products from this snapshot. Worker integration is deferred.
 2. Search the actual subtotals that naturally round to the requested gross. See [candidate search](ALGORITHM.md) for bounds, limits and ordering.
 3. Recheck each line against original stock, recompute split GST and signed round-off and require exact final equality. Expose whether the search stopped early, exhausted the possibilities or reached its budget. Return per-pass budgets, visits and termination with the first two verified results. No inventory or recency writes.
-4. For batches, deduct selected quantities from a temporary snapshot in order. Recalculate dependent results if an earlier selection changes. Only approved bills affect permanent recency.
+4. Process a single bill. Approval updates quantities and approved recency atomically.
 
 ## Manual sale preview
 
 priceAdjustment.ts exposes previewAdjustment(stock, basket, rupees, changes). Supply fresh stock, selected IDs with names, normalized names, reference prices and quantities, and exactly one change with id, unitDeltaPaise and customerAgreed. The caller must obtain genuine agreement. The module returns invalid with an error code or preview with original totals, reconstructed sale lines, adjusted totals and eligibility. Approval and writes are separate later operations.
 
-## Proposed write path
+## Production write path to verify
 
 Bind approval to the reviewed changes and inventory version. Recheck the version and stock bounds in a Firestore transaction. Record the inventory change, version history and transaction together. Use a stable operation ID to prevent duplicate application on retry. If stock changed, refresh and request a new review. On uncertain completion, check the operation ID before retrying.
 
@@ -47,4 +47,28 @@ Before persistence work, validate which invariants Firestore rules can enforce, 
 
 ## Verification plan
 
-Test parser diagnostics and price conversion first. Then cover additive merges, bounded search against small exhaustive examples, GST boundaries, ranking and batch stock conservation. Before release, exercise concurrent approvals, duplicate retries, unauthorized access and worker responsiveness on desktop, Android Chrome and iOS Safari.
+Test parser diagnostics and price conversion, additive merges, bounded search, GST boundaries, ranking and single-bill stock conservation. Before release, exercise concurrent approvals, duplicate retries, unauthorized access and worker responsiveness on desktop, Android Chrome and iOS Safari.
+
+## Phase 8 local storage boundary
+
+The development-only LocalWorkspace defaults to MemoryInventory. npm run dev -- --mode emulator selects EmulatorInventory on 127.0.0.1:8787 with project demo-inventory-local and a simulated demo-owner identity. Use synthetic data only. Neither mode uses production credentials. Session memory resets on page reload. Emulator state survives a browser reload but is lost on emulator shutdown. The production build omits these screens.
+
+### Run locally on Windows
+
+Use Java 25 and the official Firestore emulator 1.23.0. This checkout used firebase-tools 16.0.0 to download the emulator into ignored .firebase/emulators and a checksum-verified Adoptium Temurin JRE 25.0.5.1+2 in ignored .firebase/temurin25. No global Java changes are required. From the project root in PowerShell, with those files present:
+
+~~~powershell
+$java = (Get-ChildItem .firebase/temurin25 -Filter java.exe -Recurse | Select-Object -First 1).FullName
+& $java -jar .firebase/emulators/cloud-firestore-emulator-v1.23.0.jar --host 127.0.0.1 --port 8787 --project_id demo-inventory-local --rules firestore.demo.rules
+~~~
+
+In a second terminal run npm run dev -- --mode emulator for manual testing. For the integration test use a separate fresh, empty emulator with no other clients. In a fresh PowerShell process set $env:VITE_TEST_LOCAL_FIRESTORE='yes' and run npm test -- emulatorInventory. Stop the emulator after testing. The test ages its own synthetic record with the official test helper. Ordinary deletion uses owner permissions. Default npm test skips this case.
+
+### Data and transactions
+
+- state/master stores versioned stock JSON, approval sequence and an append-only array of serialized operation receipts. Each new transaction also creates a unique immutable operations/{id} marker. state/counter holds lastBillNumber and a server updatedAt. Only an absent pair initializes empty. Missing or inconsistent counterparts fail closed. The single-document design keeps the version and all markers atomic but bounds total history. Guard each encoded master, backup and bill at 750 KiB. This conservative JSON guard is separate from Firestore limits. Stop on size errors and plan migration before growth reaches the guard. Never truncate history to make an import fit.
+- `inventoryBackups/master_bkp_<timestamp>_<uploadId>` stores a complete immutable pre-import payload with a server creation timestamp. Rebuild the reviewed plan, read back and compare the full snapshot before publication. Recheck the same backup and exact current version, contents, approval sequence and history inside the transaction. A failed operation may leave an inactive snapshot. Only a committed upload changes the active rollback target. No automatic backup deletion or expiry. This is application rollback, not independent disaster recovery.
+- Only the latest upload can be undone once. Both preview and confirm require unchanged post-upload state, verified snapshot and unchanged saved bill sequence. Restore publishes the prior products as a new version. Receipt history, applied byte hashes and the counter survive. A later successful upload supplies its own rollback target.
+- billFlow.ts captures verified options from recommendBills or a confirmed previewAdjustment. Explicit approval checks the reviewed state and amounts again. A successful transaction writes bills/{number}, deducts quantities, updates product recency, appends a receipt and increments the counter exactly once. Bigint values use decimal strings. Retry the same review handle or resolve its operation ID before repeating uncertain work. No deferred offline approvals. Handles are session-local and no cross-reload pending-operation queue is provided.
+- Bill History uses a rolling 168-hour window. The emulator uses a server timestamp from state/clock. On online workspace entry, tab change or reconnect, remove up to 50 expired contents per pass separately from approval. Hide expired entries even when cleanup lags. No minimum count, scheduler, paid TTL or managed backup service. Keep only bill number, operation ID, versions, kind and fingerprint in permanent bill receipts.
+- firestore.demo.rules denies other accounts, constrains append-only history, protects immutable backups, pairs counter and bill creation, and rejects early deletes. The demo identity can be simulated by any local emulator client. Never deploy these rules. Rules do not independently prove CSV contents, JSON stock semantics, user approval or arbitrary bill math. Real authentication, production rules, quota testing and independent recovery remain separate work.

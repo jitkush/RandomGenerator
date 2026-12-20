@@ -1,0 +1,75 @@
+// @vitest-environment node
+import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
+import { Timestamp, deleteDoc, doc, getDocFromServer, runTransaction } from 'firebase/firestore'
+import { expect, it } from 'vitest'
+import { demoDatabase, EmulatorInventory } from './emulatorInventory'
+import { reviewImport, reviewRestore } from './inventoryFlow'
+import { reviewBills, reviewManual } from '../bill-generation/billFlow'
+
+// Explicit opt-in only. Always run on a fresh isolated demo emulator.
+it.runIf(import.meta.env.VITE_TEST_LOCAL_FIRESTORE === 'yes')('emulator transaction and owner rules', async () => {
+  const store = new EmulatorInventory()
+  for (const uid of [undefined, 'other']) {
+    const db = demoDatabase(uid)
+    await expect(getDocFromServer(doc(db, 'state/master'))).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(runTransaction(db, async tx => { tx.set(doc(db, 'state/master'), {}) }))
+      .rejects.toMatchObject({ code: 'permission-denied' })
+  }
+  const bytes = (n: number) => new TextEncoder().encode('productName,quantity,referencePrice\nTea,' + n + ',100').buffer
+  const first = await (await reviewImport(store, bytes(12))).apply()
+  expect(first.kind).toBe('upload')
+  const owner = demoDatabase('demo-owner')
+  if (first.kind !== 'upload') throw new Error('Expected upload')
+  await expect(deleteDoc(doc(owner, 'operations', first.id))).rejects.toMatchObject({ code: 'permission-denied' })
+  await expect(deleteDoc(doc(owner, first.backupKey))).rejects.toMatchObject({ code: 'permission-denied' })
+  await (await reviewRestore(store)).confirm()
+  await expect(reviewImport(store, bytes(12))).rejects.toThrow(/already applied/)
+  await (await reviewImport(store, bytes(13))).apply()
+  const head = doc(owner, 'state/master')
+  await expect(runTransaction(owner, async tx => {
+    const value = (await tx.get(head)).data()!
+    tx.set(doc(owner, 'operations/forged'), { version: value.version + 1, receipt: 'forged' })
+    tx.set(head, { ...value, kind: 'restore', operation: 'forged', version: value.version + 1,
+      history: ['tampered', ...value.history.slice(1), 'forged'] })
+  })).rejects.toMatchObject({ code: 'permission-denied' })
+  await expect(runTransaction(owner, async tx => {
+    const value = (await tx.get(head)).data()!
+    tx.set(head, { ...value, kind: 'restore', operation: first.id, version: value.version + 1,
+      history: [...value.history, 'replayed'] })
+  })).rejects.toMatchObject({ code: 'permission-denied' })
+  const undo = await reviewRestore(store)
+  const a = (await reviewBills(store, 103)).options[0]
+  const b = (await reviewBills(store, 103)).options[0]
+  const results = await Promise.allSettled([a.approve(), b.approve()])
+  expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1)
+  expect((await (results[0].status === 'fulfilled' ? a : b).approve()).approvedBill).toBe(1)
+  await expect(undo.confirm()).rejects.toThrow()
+  await expect(reviewRestore(store)).rejects.toThrow()
+  expect(await store.prune()).toBe(0)
+  expect(await store.recent()).toMatchObject([{ number: 1, content: { finalPaise: 10300n } }])
+  await expect(deleteDoc(doc(owner, 'bills/1'))).rejects.toMatchObject({ code: 'permission-denied' })
+  expect(await new EmulatorInventory().read()).toMatchObject({ approvedBill: 1, version: 4,
+    master: [{ quantity: 12, lastApprovedBill: 1 }] })
+  // Age only the synthetic emulator fixture. Cleanup itself runs with owner rules.
+  const env = await initializeTestEnvironment({ projectId: 'demo-inventory-local',
+    firestore: { host: '127.0.0.1', port: 8787 } })
+  try {
+    await env.withSecurityRulesDisabled(async context => {
+      await context.firestore().doc('bills/1').update({ savedAt: Timestamp.fromMillis(1000) })
+    })
+    expect(await store.recent()).toEqual([])
+    expect(await store.prune()).toBe(1)
+    expect(await store.prune()).toBe(0)
+    expect((await getDocFromServer(doc(owner, 'bills/1'))).exists()).toBe(false)
+    expect((await (results[0].status === 'fulfilled' ? a : b).approve()).approvedBill).toBe(1)
+    expect((await (await reviewBills(store, 103)).options[0].approve()).approvedBill).toBe(2)
+    const manual = (await store.read()).master[0]
+    const adjusted = await reviewManual(store, 104, [{ ...manual, quantity: 1 }],
+      [{ id: manual.id, customerAgreed: true, unitDeltaPaise: 100 }])
+    expect((await adjusted.approve()).approvedBill).toBe(3)
+    expect((await store.recent()).find(bill => bill.number === 3)?.content.lines[0])
+      .toMatchObject({ referencePricePaise: 10000, salePricePaise: 10100, lineTotalPaise: 10100n })
+  } finally {
+    await env.cleanup()
+  }
+}, 30000)

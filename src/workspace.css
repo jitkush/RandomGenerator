@@ -1,0 +1,11 @@
+main:has(.workspace) { align-content: start; gap: 1rem; }
+.workspace { width: min(100%, 44rem); overflow-wrap: anywhere; line-height: 1.5; }
+.workspace :is(section, article) { padding: 1rem; background: white; border-radius: 0.75rem; margin-top: 1rem; }
+.workspace fieldset { border: 0; padding: 0; min-width: 0; }
+.workspace label { display: block; margin: 0.75rem 0; }
+.workspace :is(button, input, select) { font: inherit; max-width: 100%; box-sizing: border-box; }
+.workspace button { min-height: 44px; margin: 0.25rem; border: 1px solid #305481; border-radius: 0.4rem; padding: 0.5rem; color: #203858; background: white; cursor: pointer; }
+.workspace button[aria-pressed="true"], .workspace section button:enabled:first-of-type { background: #174977; color: white; }
+.workspace button:disabled { opacity: 0.6; cursor: default; }
+.workspace summary { cursor: pointer; }
+.workspace input[type="number"] { width: 8rem; }
