@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { InventoryStore } from './inventoryStore'
-import { reviewImport, reviewRestore } from './inventoryFlow'
+import { recordMessages, reviewImport, reviewRestore } from './inventoryFlow'
 
 const sample = 'productName,quantity,referencePrice\nTea,3,20.00\nRice,5,59.50'
 type Review = Awaited<ReturnType<typeof reviewImport | typeof reviewRestore>>
@@ -82,8 +82,7 @@ export function InventoryPanel({ store }: { store: InventoryStore }) {
       {review && <>
         {'preview' in review ? <>
           <h3>Review stock changes</h3>
-          {review.preview.issues.map((issue, index) =>
-            <p key={index}>Skipped row {issue.row} · {issue.reason}</p>)}
+          {recordMessages(review.preview.issues).map(message => <p key={message}>{message} (skipped)</p>)}
           <ul>{review.preview.changes.map(({ item, before, after }) =>
             <li key={item.id}>{item.productName} � {before}  {after} units</li>)}</ul>
         </> : <>

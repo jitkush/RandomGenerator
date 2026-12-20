@@ -2,6 +2,18 @@ import { previewCsv } from './csvPreview'
 import type { Inventory, InventoryStore, Receipt, StockReceipt } from './inventoryStore'
 import { createPreviewIds, planStock } from './stockMerge'
 import { fileSha256 } from './uploadPreview'
+import type { UploadPreview } from './uploadPreview'
+
+// Summarize only for display. Approval still depends on every parser issue.
+export function recordMessages(issues: UploadPreview['issues']) {
+  const messages = new Map<number, string>()
+  for (const { row, field, reason } of issues) {
+    if (messages.has(row)) continue
+    const label = row === 1 ? 'Row 1' : 'Invalid record (row ' + row + ')'
+    messages.set(row, label + ': ' + (field ? field + ' - ' : '') + reason)
+  }
+  return [...messages.values()]
+}
 
 const stale = 'Inventory or approved bills changed. Review again.'
 const damaged = 'Cannot verify the backup. Stop and check its integrity before retrying.'
@@ -65,8 +77,9 @@ export async function reviewImport(store: InventoryStore, bytes: ArrayBuffer,
       .map(event => ({ status: 'applied' as const, sha256: event.sha256 })),
   }, nextId)
   const plan = await preview(before)
-  if (!plan.eligibleForApproval) throw new Error([...plan.errors, ...plan.issues.map(issue =>
-    'Row ' + issue.row + ': ' + issue.reason)].join('. ') || 'Invalid CSV')
+  if (!plan.eligibleForApproval) {
+    throw new Error([...plan.errors, ...recordMessages(plan.issues)].join('. ') || 'Invalid CSV')
+  }
   const id = generate()
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id)) throw new Error('Missing operation ID')
   const backupKey = `inventoryBackups/master_bkp_${Date.now()}_${id}`

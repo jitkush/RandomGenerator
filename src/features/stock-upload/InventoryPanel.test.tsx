@@ -54,3 +54,38 @@ it('only explicit approval appears in bill history', async () => {
   await screen.findByText(/saved bill prevents/)
   expect(screen.getByText('Restore Previous Inventory')).toBeDisabled()
 })
+
+async function selectCsv(rows: string) {
+  const input = screen.getByLabelText(/Preview a synthetic CSV/)
+  await waitFor(() => expect(input).toBeEnabled())
+  const data = new TextEncoder().encode('productName,quantity,referencePrice\n' + rows)
+  const file = new File([data], 'inventory.csv', { type: 'text/csv' })
+  // jsdom does not implement File.arrayBuffer().
+  Object.defineProperty(file, 'arrayBuffer', { value: async () => data.buffer })
+  fireEvent.change(input, { target: { files: [file] } })
+}
+
+it('shows only the first missing field per physical row and applies valid rows', async () => {
+  const store = new MemoryInventory()
+  render(<InventoryPanel store={store} />)
+  await selectCsv('Tea,3,20\n\nRice,,\n,2,')
+  await screen.findByText('Review stock changes')
+  expect(screen.getAllByText(/Invalid record/).map(node => node.textContent)).toEqual([
+    'Invalid record (row 4): quantity - Missing value (skipped)',
+    'Invalid record (row 5): productName - Missing value (skipped)',
+  ])
+  expect((await store.read()).version).toBe(0)
+  await click('Back up and apply')
+  await screen.findByText('Sample inventory applied.')
+  expect((await store.read()).master).toMatchObject([{ productName: 'Tea', quantity: 3 }])
+})
+
+it('blocks approval even when a missing field precedes a blocking value on the same row', async () => {
+  const store = new MemoryInventory()
+  render(<InventoryPanel store={store} />)
+  await selectCsv('Tea,3,20\n,-2,7')
+  const message = await screen.findByText(/CSV is not eligible for approval/)
+  expect(message.textContent).toBe('CSV is not eligible for approval. Invalid record (row 3): productName - Missing value')
+  expect(screen.queryByRole('button', { name: 'Back up and apply' })).not.toBeInTheDocument()
+  expect(await store.read()).toMatchObject({ version: 0, master: [], history: [] })
+})
