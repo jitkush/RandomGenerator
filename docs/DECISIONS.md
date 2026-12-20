@@ -44,9 +44,12 @@ Phase 2 produces parsed data and diagnostics only. Phase 3 enforces eligibility 
 - D8. Use actual stock prices. Round each 1.5% tax leg separately half up to paise and the resulting gross half up to rupees. For ₹524.50 taxable, CGST and SGST are ₹7.87 each. The ₹540.24 pre-round amount produces a separate −₹0.24 line and ₹540 final. Gross divided by 1.03 is a reference only.
 - D9. Return up to five distinct ID/quantity combinations. Order the search by exact pre-round match, distance to the inverse-tax reference and whole-rupee preference on ties. Do not apply stock or recency scoring here. See [search details](ALGORITHM.md).
 
+## Phase 5 decisions
+
+- D10. Phase 5: positive on-hand quantity descending, then never used first and older approved bill gaps first in bands 0-4, 5-9, etc., then ascending ID. Search 11+ stock only first. Only exhausted zero unlocks combined fallback, allowing at most two units total from snapshot quantities 1-10, including low-only baskets. Stop at five distinct verified exact matches, recommend first two. Share a single visit budget. Limited is incomplete. Preserve Phase 4 baseline and fixed split GST and separate round-off, exact final gross, stock and 12-line limits. D9 ordering remains available for baseline comparisons only.
+
 ## Later decisions
 
-- Phase 5 — Decide ranking weights, never-used entries, ties and fallback when too few results qualify.
 - Phase 6 — Decide allowed selling-price adjustment limits. Preserve the approved tax and final matching rules.
 - Phase 7 — Decide approval per bill or per batch and recovery after partial failure.
 - Phases 8–10 — Approve access rules, transaction size limits, retry handling and release checks.

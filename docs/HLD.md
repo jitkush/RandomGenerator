@@ -30,9 +30,9 @@ The following modules live in src/features/stock-upload/. The inventory types an
 
 ## Bill generation
 
-1. Supply a read-only stock snapshot and whole-rupee gross to the pure Phase 4 search. Keep the exact inverse-tax reference separate from the target. Worker integration is deferred.
+1. Pass a read-only stock snapshot, whole-rupee gross and latest approved bill sequence to recommendBills in candidateSearch.ts. stockPriority.ts orders products from this snapshot. Worker integration is deferred.
 2. Search the actual subtotals that naturally round to the requested gross. See [candidate search](ALGORITHM.md) for bounds, limits and ordering.
-3. Recheck each line against original stock, recompute split GST and signed round-off and require exact final equality. Expose whether the search stopped early, exhausted the possibilities or reached its budget. Phase 5 will rank verified results and select up to two.
+3. Recheck each line against original stock, recompute split GST and signed round-off and require exact final equality. Expose whether the search stopped early, exhausted the possibilities or reached its budget. Return per-pass budgets, visits and termination with the first two verified results. No inventory or recency writes.
 4. For batches, deduct selected quantities from a temporary snapshot in order. Recalculate dependent results if an earlier selection changes. Only approved bills affect permanent recency.
 
 ## Proposed write path

@@ -1,3 +1,4 @@
+import { prioritizeStock, lowStockLimit, lowUnitLimit } from './stockPriority'
 import { billTotals, grossPaise, matchingSubtotals } from './billMath'
 import { indexStock, validateCandidate, type BillLine, type Candidate } from './billValidation'
 import type { StockItem } from '../../domain/inventory'
@@ -23,10 +24,35 @@ export function findCandidates(stock: readonly StockItem[], rupees: number, budg
       if (x !== y) return x > y ? -1 : 1
       return a.id < b.id ? -1 : 1
     })
+  return search(stock, items, rupees, targetPaise, budget, 'baseline')
+}
+
+export function recommendBills(stock: readonly StockItem[], rupees: number, latestApprovedBill: number,
+  budget = 100_000) {
+  const target = grossPaise(rupees)
+  if (!Number.isSafeInteger(budget) || budget < 0) throw new RangeError('Invalid search budget')
+  const items = prioritizeStock([...indexStock(stock).values()], latestApprovedBill)
+  const regular = items.filter(item => item.quantity > lowStockLimit)
+  const primary = search(stock, regular, rupees, target, budget, 'regular')
+  const fallback = primary.status === 'exhausted' && !primary.candidates.length && regular.length < items.length
+    ? search(stock, items, rupees, target, budget - primary.visited, 'fallback') : null
+  const result = fallback ?? primary
+  const passes = [{ pass: 'regular', budget, visited: primary.visited, status: primary.status }]
+  if (fallback) passes.push({ pass: 'fallback', budget: budget - primary.visited,
+    visited: fallback.visited, status: fallback.status })
+  return { ...result, budget, passes, visited: primary.visited + (fallback?.visited ?? 0),
+    recommendations: result.candidates.slice(0, 2) }
+}
+
+function search(stock: readonly StockItem[], items: StockItem[], rupees: number, targetPaise: bigint,
+  budget: number, mode: 'baseline' | 'regular' | 'fallback') {
+  const original = indexStock(stock)
   const prices = items.map(item => BigInt(item.referencePricePaise))
   const capacity = Array<bigint>(items.length + 1).fill(0n)
   const divisor = [...capacity]
+  const cheapest = [...capacity]
   for (let i = items.length - 1; i >= 0; i--) {
+    cheapest[i] = !cheapest[i + 1] || prices[i] < cheapest[i + 1] ? prices[i] : cheapest[i + 1]
     capacity[i] = capacity[i + 1] + prices[i] * BigInt(items[i].quantity)
     divisor[i] = gcd(divisor[i + 1], prices[i])
   }
@@ -34,31 +60,45 @@ export function findCandidates(stock: readonly StockItem[], rupees: number, budg
   const found = new Map<string, Candidate>()
   const lines: BillLine[] = []
   let visited = 0
-  function visit(start: number, remaining: bigint, subtotal: bigint): 'limited' | 'filled' | undefined {
-    if (!remaining) {
+  // A contiguous interval lets stock priority win across different exact subtotals.
+  const values = matchingSubtotals(targetPaise)
+  const high = values.reduce((a, b) => a > b ? a : b)
+  const width = mode === 'baseline' ? 0n : high - values.reduce((a, b) => a < b ? a : b)
+  function visit(start: number, remaining: bigint, subtotal: bigint, lowLeft: number): 'limited' | 'filled' | undefined {
+    if (remaining <= width) {
       const candidate = { lines: [...lines], ...billTotals(subtotal) }
       if (!validateCandidate(stock, rupees, candidate)) throw new Error('Candidate verification failed')
+      if (mode === 'fallback') {
+        const used = lines.reduce((sum, line) =>
+          sum + (original.get(line.id)!.quantity <= lowStockLimit ? line.quantity : 0), 0)
+        if (used > lowUnitLimit) throw new Error('Low-stock limit exceeded')
+      }
       found.set(candidateKey(candidate), candidate)
-      return found.size === 5 ? 'filled' : undefined
+      if (found.size === 5) return 'filled'
+      // Tiny extra lines can still qualify inside the rounding interval.
+      if (!remaining || cheapest[start] > remaining) return
     }
-    if (lines.length === 12) return
+    // All regular items precede the first low-stock item.
+    if (lines.length === 12 || lowLeft === 0) return
     // Increasing indices enumerate each product set once, with at most 12 stack frames plus root.
     for (let i = start; i < items.length; i++) {
-      if (remaining > capacity[i] || remaining % divisor[i]) return
+      if (remaining - width > capacity[i] || remaining % divisor[i] > width) return
       if (visited >= budget) return 'limited'
       visited++
       const { id, productName, referencePricePaise, quantity } = items[i]
       const price = prices[i]
       const bound = remaining / price
-      const max = bound < BigInt(quantity) ? bound : BigInt(quantity)
-      const need = remaining - (lines.length === 11 ? 0n : capacity[i + 1])
+      const low = mode === 'fallback' && quantity <= lowStockLimit
+      const available = BigInt(low ? Math.min(quantity, lowLeft) : quantity)
+      const max = bound < available ? bound : available
+      const need = remaining - width - (lines.length === 11 ? 0n : capacity[i + 1])
       const min = need > 0n ? (need + price - 1n) / price : 1n
       for (let q = max; q >= min; q--) {
         if (visited >= budget) return 'limited'
         visited++
         const lineTotalPaise = q * price
         lines.push({ id, productName, referencePricePaise, quantity: Number(q), lineTotalPaise })
-        const stop = visit(i + 1, remaining - lineTotalPaise, subtotal)
+        const stop = visit(i + 1, remaining - lineTotalPaise, subtotal + lineTotalPaise, low ? lowLeft - Number(q) : lowLeft)
         lines.pop()
         if (stop) return stop
       }
@@ -66,8 +106,8 @@ export function findCandidates(stock: readonly StockItem[], rupees: number, budg
   }
 
   const referencePaise = { numerator: targetPaise * 100n, denominator: 103n }
-  for (const subtotal of matchingSubtotals(targetPaise)) {
-    const stop = visit(0, subtotal, subtotal)
+  for (const subtotal of mode === 'baseline' ? values : [high]) {
+    const stop = visit(0, subtotal, 0n, lowUnitLimit)
     if (stop) return { status: stop, visited, targetPaise, referencePaise, candidates: [...found.values()] }
   }
   return { status: 'exhausted' as const, visited, targetPaise, referencePaise, candidates: [...found.values()] }
