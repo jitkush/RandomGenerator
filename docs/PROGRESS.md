@@ -7,9 +7,14 @@
 
 - Phase 2 inventory model and CSV parser completed and approved.
 
+## Phase 6 local review
+
+- Added a pure manual price preview and 14 tests. No search changes, automatic adjustments, approval, persistence or UI.
+- Codex passed typecheck, lint, build and 136 tests in seven files. Copilot reviewed without fixtures, then independently proposed tea and rice (+48 paise round-off) and oil and salt (-1 paisa at the low-stock limit). Both passed. Copilot also ran npm test with 136 passes and verified exit code 0. The existing subtotal search helper is outside the preview path.
+
 ## Phase 5 local review
 
-- Added stock-priority recommendations and a restricted second pass. Phase 6 remains on hold.
+- Added stock-priority recommendations and a restricted second pass.
 - Codex passed typecheck, lint, production build and 122 tests across six files. Copilot independently proposed the one-step budget, two versus three low units and single regular match cases. The existing counter charges separately for product and quantity. A new test initially exposed unnecessary visits after a match. The search now checks the cheapest possible additional line. Copilot reviewed the revision and ran npm test with 122 passes and verified exit code 0.
 - Windows, Node 22.14.0, Vitest 5.1.2. Synthetic 300/500-product snapshots with regular, low and first-ten replenished stock at gross 103, 540 and 1000 used 100,000 steps per search at most. Phase 5 found exact matches on 14 of 18 inputs, exhausted two without matches and hit the limit on two low-stock 500-product cases. The Phase 4 baseline found matches on six inputs and hit the limit on 15 including three with matches. These fixtures measure search coverage only.
 
@@ -32,7 +37,7 @@ Copilot proposed repeat-preview IDs, conflicting diagnostics, hash casing and on
 
 ## Pending phases
 
-- Phase 6 and subsequent phases require separate approval and specifications.
+- Phase 7 and subsequent phases require separate approval and specifications.
 
 ## Phase 2 verification on 2026-12-18
 
@@ -62,7 +67,7 @@ On Node 22.14.0 and npm 10.9.2, engine-strict installation with scripts disabled
 ## Known limitations
 
 - No inventory, CSV, bill-generation, Firebase, authentication or database implementation is included in Phase 1.
-- Adjustment limits and database transaction design remain open.
+- Database transaction design remains open.
 - Vitest requires Node ^22.12.0, ^24.0.0 or >=26.0.0. Audit results reflect the registry at verification time.
 
 ### Historical audit before remediation
@@ -76,6 +81,6 @@ The full audit previously reported three affected development packages (one mode
 ## Decisions requiring approval
 
 - Any phase transition.
-- Phase 6 adjustment rules.
+- Phase 7 batch approval and recovery rules.
 
 - Database transaction design.

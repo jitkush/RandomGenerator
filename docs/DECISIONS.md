@@ -48,8 +48,11 @@ Phase 2 produces parsed data and diagnostics only. Phase 3 enforces eligibility 
 
 - D10. Phase 5: positive on-hand quantity descending, then never used first and older approved bill gaps first in bands 0-4, 5-9, etc., then ascending ID. Search 11+ stock only first. Only exhausted zero unlocks combined fallback, allowing at most two units total from snapshot quantities 1-10, including low-only baskets. Stop at five distinct verified exact matches, recommend first two. Share a single visit budget. Limited is incomplete. Preserve Phase 4 baseline and fixed split GST and separate round-off, exact final gross, stock and 12-line limits. D9 ordering remains available for baseline comparisons only.
 
+## Phase 6 decisions
+
+- D11. Accept only a manually supplied basket and one confirmed per-unit change of plus or minus 50 or 100 paise. Rebuild all lines from fresh stock and use D8 taxes on the sale subtotal. The two-unit limit in D10 applies across the basket. The regular-first search sequence governs automated recommendations only. No automatic fallback to adjusted prices.
+
 ## Later decisions
 
-- Phase 6 — Decide allowed selling-price adjustment limits. Preserve the approved tax and final matching rules.
 - Phase 7 — Decide approval per bill or per batch and recovery after partial failure.
 - Phases 8–10 — Approve access rules, transaction size limits, retry handling and release checks.

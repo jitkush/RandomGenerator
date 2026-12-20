@@ -35,6 +35,10 @@ The following modules live in src/features/stock-upload/. The inventory types an
 3. Recheck each line against original stock, recompute split GST and signed round-off and require exact final equality. Expose whether the search stopped early, exhausted the possibilities or reached its budget. Return per-pass budgets, visits and termination with the first two verified results. No inventory or recency writes.
 4. For batches, deduct selected quantities from a temporary snapshot in order. Recalculate dependent results if an earlier selection changes. Only approved bills affect permanent recency.
 
+## Manual sale preview
+
+priceAdjustment.ts exposes previewAdjustment(stock, basket, rupees, changes). Supply fresh stock, selected IDs with names, normalized names, reference prices and quantities, and exactly one change with id, unitDeltaPaise and customerAgreed. The caller must obtain genuine agreement. The module returns invalid with an error code or preview with original totals, reconstructed sale lines, adjusted totals and eligibility. Approval and writes are separate later operations.
+
 ## Proposed write path
 
 Bind approval to the reviewed changes and inventory version. Recheck the version and stock bounds in a Firestore transaction. Record the inventory change, version history and transaction together. Use a stable operation ID to prevent duplicate application on retry. If stock changed, refresh and request a new review. On uncertain completion, check the operation ID before retrying.

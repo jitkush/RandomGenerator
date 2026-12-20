@@ -20,7 +20,7 @@ The default budget is 100,000 steps. Each considered product and each attempted 
 - exhausted — all possibilities resolved. Zero matches proves absence for this snapshot at reference prices.
 - limited — the budget stopped exploration. Keep verified matches but draw no conclusion about unseen possibilities.
 
-No approximate bills are returned. Price overrides and worker integration remain deferred.
+No approximate bills are returned. Search uses reference prices only. Worker integration remains deferred.
 
 ## Phase 5 recommendations
 
@@ -31,3 +31,7 @@ Search regular items (11 or more) first. Only exhausted zero with low stock pres
 Both passes use the baseline depth-first engine. For priority traversal, take the minimum and maximum qualifying subtotals as a single inclusive interval. Monotone totals ensure every subtotal between them qualifies. A remainder measured from the upper bound can reach the interval only if its residue modulo the suffix GCD fits within the interval width. After finding a match, small extra lines can still qualify. Stop extending when the cheapest remaining product cannot fit.
 
 Share one step budget across passes. The passes array records pass name, available budget, visited steps and termination. Overall visited sums the passes and status describes the last pass. Stop at five distinct verified candidates. Return their first two in recommendations, or fewer if necessary. This order reflects traversal and makes no global optimality claim.
+
+## Phase 6 manual adjustment
+
+The selected basket can be a near miss. The preview never searches for one. Require 1 to 12 distinct matching identities and positive safe quantities within stock. Count low units from the fresh snapshot across all lines. Apply only the confirmed signed change to its selected unit price. Multiply both the actual unit price and the signed change by the selected quantity using bigint. Recompute original and sale totals independently with the same split GST and round-off formulas. A valid nonmatch shows its actual final amount with eligible false. No preview changes inventory, history or reference prices.
