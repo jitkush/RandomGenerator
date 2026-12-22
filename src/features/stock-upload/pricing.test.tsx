@@ -69,7 +69,8 @@ it('uses reference prices by default and checks stock, custom amounts and approx
   const id = stock[0].id
   const line = (quantity: string, price?: string) => manualDraft(stock, 103, { [id]: { quantity, price } }, true)
   expect(line('1').result?.eligible).toBe(true)
-  for (const q of ['3','4','-1','1.5']) expect(line(q).error).toBeTruthy()
+  expect(line('3').result?.lines[0].quantity).toBe(3)
+  for (const q of ['4','-1','1.5']) expect(line(q).error).toBeTruthy()
   for (const p of ['0','-1','0.001','1e2']) expect(line('1', p).error).toBeTruthy()
   expect(manualDraft(stock, 205, nearestSingle(stock, 205), false).result?.eligible).toBe(false)
 })

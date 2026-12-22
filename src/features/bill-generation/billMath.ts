@@ -43,3 +43,8 @@ export function matchingSubtotals(target: bigint) {
     return Number(b % 100n === 0n) - Number(a % 100n === 0n)
   })
 }
+
+// Guidance only. The exact rounded gross remains the sole amount gate.
+export function subtotalGuide(targetPaise: bigint) {
+  return (targetPaise * 100n + 51n) / 103n
+}

@@ -63,3 +63,7 @@ Phase 2 produces parsed data and diagnostics only. Phase 3 enforces eligibility 
 ## Current owner pilot
 
 These decisions supersede earlier price-only identity and single-line adjustment limits for manual billing. Preserve each product's original CP and both markups. Keep distinct rate combinations separate even at equal CP and reference price to avoid losing their audit basis. Retain legacy unknown-cost records separately. Allow any positive safe manual price with customer consent, without changing automatic candidate eligibility. Keep the existing owner-only rules and Spark staging boundary.
+
+## Quantity priority update
+
+Prefer regular singles, then regular repeats, then mixed singles, then mixed repeats. Keep the two-unit scarce ceiling through those mixed stages. Lift it only when all earlier stages prove zero matches. Preserve the shared 100,000-step allowance. Manual selection is independent of those restrictions. Only the rounded gross is binding. This supersedes the former fixed ceiling and manual scarcity rule.

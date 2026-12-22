@@ -33,19 +33,36 @@ export function recommendBills(stock: readonly StockItem[], rupees: number, late
   if (!Number.isSafeInteger(budget) || budget < 0) throw new RangeError('Invalid search budget')
   const items = prioritizeStock([...indexStock(stock).values()], latestApprovedBill)
   const regular = items.filter(item => item.quantity > lowStockLimit)
-  const primary = search(stock, regular, rupees, target, budget, 'regular')
-  const fallback = primary.status === 'exhausted' && !primary.candidates.length && regular.length < items.length
-    ? search(stock, items, rupees, target, budget - primary.visited, 'fallback') : null
-  const result = fallback ?? primary
-  const passes = [{ pass: 'regular', budget, visited: primary.visited, status: primary.status }]
-  if (fallback) passes.push({ pass: 'fallback', budget: budget - primary.visited,
-    visited: fallback.visited, status: fallback.status })
-  return { ...result, budget, passes, visited: primary.visited + (fallback?.visited ?? 0),
-    recommendations: result.candidates.slice(0, 2) }
+  const stages = [
+    { pass: 'regular-single', pool: regular, single: true, limitedLow: false },
+    { pass: 'regular', pool: regular, single: false, limitedLow: false },
+  ]
+  if (regular.length < items.length) {
+    stages.push(
+      { pass: 'fallback-single', pool: items, single: true, limitedLow: true },
+      { pass: 'fallback', pool: items, single: false, limitedLow: true },
+      { pass: 'relaxed', pool: items, single: false, limitedLow: false },
+    )
+  }
+  const passes = []
+  let visited = 0
+  for (const stage of stages) {
+    const remaining = budget - visited
+    const result = search(stock, stage.pool, rupees, target, remaining, stage)
+    passes.push({ pass: stage.pass, budget: remaining, visited: result.visited, status: result.status })
+    visited += result.visited
+    // Never loosen a restriction on a partial search or to fill unused slots.
+    if (result.status !== 'exhausted' || result.candidates.length || stage === stages.at(-1)) {
+      return { ...result, budget, passes, visited, recommendations: result.candidates.slice(0, 2) }
+    }
+  }
+  throw new Error('Missing search stage')
 }
 
 function search(stock: readonly StockItem[], items: StockItem[], rupees: number, targetPaise: bigint,
-  budget: number, mode: 'baseline' | 'regular' | 'fallback') {
+  budget: number, mode: 'baseline' | { single: boolean, limitedLow: boolean }) {
+  const single = mode !== 'baseline' && mode.single
+  const limitedLow = mode !== 'baseline' && mode.limitedLow
   const original = indexStock(stock)
   const prices = items.map(item => BigInt(item.referencePricePaise))
   const capacity = Array<bigint>(items.length + 1).fill(0n)
@@ -53,10 +70,13 @@ function search(stock: readonly StockItem[], items: StockItem[], rupees: number,
   const cheapest = [...capacity]
   for (let i = items.length - 1; i >= 0; i--) {
     cheapest[i] = !cheapest[i + 1] || prices[i] < cheapest[i + 1] ? prices[i] : cheapest[i + 1]
-    capacity[i] = capacity[i + 1] + prices[i] * BigInt(items[i].quantity)
+    capacity[i] = capacity[i + 1] + prices[i] * BigInt(single ? 1 : items[i].quantity)
     divisor[i] = gcd(divisor[i + 1], prices[i])
   }
 
+  // No single-unit basket can exceed its 12 most expensive products.
+  const singleCeiling = single ? [...prices].sort((a, b) => a > b ? -1 : a < b ? 1 : 0)
+    .slice(0, 12).reduce((sum, price) => sum + price, 0n) : undefined
   const found = new Map<string, Candidate>()
   const lines: BillLine[] = []
   let visited = 0
@@ -68,7 +88,7 @@ function search(stock: readonly StockItem[], items: StockItem[], rupees: number,
     if (remaining <= width) {
       const candidate = { lines: [...lines], ...billTotals(subtotal) }
       if (!validateCandidate(stock, rupees, candidate)) throw new Error('Candidate verification failed')
-      if (mode === 'fallback') {
+      if (limitedLow) {
         const used = lines.reduce((sum, line) =>
           sum + (original.get(line.id)!.quantity <= lowStockLimit ? line.quantity : 0), 0)
         if (used > lowUnitLimit) throw new Error('Low-stock limit exceeded')
@@ -90,8 +110,8 @@ function search(stock: readonly StockItem[], items: StockItem[], rupees: number,
       const { id, productName, referencePricePaise, quantity } = items[i]
       const price = prices[i]
       const bound = remaining / price
-      const low = mode === 'fallback' && quantity <= lowStockLimit
-      const available = BigInt(low ? Math.min(quantity, lowLeft) : quantity)
+      const low = limitedLow && quantity <= lowStockLimit
+      const available = BigInt(single ? 1 : low ? Math.min(quantity, lowLeft) : quantity)
       const max = bound < available ? bound : available
       const need = remaining - width - (lines.length === 11 ? 0n : capacity[i + 1])
       const min = need > 0n ? (need + price - 1n) / price : 1n
@@ -109,6 +129,7 @@ function search(stock: readonly StockItem[], items: StockItem[], rupees: number,
 
   const referencePaise = { numerator: targetPaise * 100n, denominator: 103n }
   for (const subtotal of mode === 'baseline' ? values : [high]) {
+    if (singleCeiling !== undefined && subtotal - width > singleCeiling) continue
     const stop = visit(0, subtotal, 0n, lowUnitLimit)
     if (stop) return { status: stop, visited, targetPaise, referencePaise, candidates: [...found.values()] }
   }

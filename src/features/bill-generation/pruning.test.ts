@@ -27,7 +27,7 @@ it('agrees with exhaustive small baskets for baseline, regular and scarce fallba
     for (const [a, b] of [[11, 12], [11, 2], [2, 1]]) {
       const stock = [item('a', x, a), item('b', y, b)]
       for (let target = 1; target <= 9; target++) {
-        const all: string[] = [], regular: string[] = [], fallback: string[] = []
+        const all: string[] = [], stages: string[][] = [[], [], [], [], []]
         for (let i = 0; i <= a; i++) for (let j = 0; j <= b; j++) {
           const s = i * x + j * y
           const tax = Math.floor((3 * s + 100) / 200)
@@ -35,12 +35,13 @@ it('agrees with exhaustive small baskets for baseline, regular and scarce fallba
           const key = [i, j].join(',')
           const low = (a <= 10 ? i : 0) + (b <= 10 ? j : 0)
           all.push(key)
-          if (!low) regular.push(key)
-          if (low <= 2) fallback.push(key)
+          const single = i <= 1 && j <= 1
+          const stage = !low ? (single ? 0 : 1) : low <= 2 ? (single ? 2 : 3) : 4
+          stages[stage].push(key)
         }
         for (const [result, expected] of [
           [findCandidates(stock, target), all],
-          [recommendBills(stock, target, 0), regular.length ? regular : fallback],
+          [recommendBills(stock, target, 0), stages.find(s => s.length) ?? []],
         ] as const) {
           const actual = result.candidates.map(c => stock.map(row =>
             c.lines.find(l => l.id === row.id)?.quantity ?? 0).join(','))

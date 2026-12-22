@@ -2,7 +2,6 @@ import { paise } from '../../domain/pricing'
 import type { StockItem } from '../../domain/inventory'
 import { billTotals, grossPaise } from './billMath'
 import { previewManual, type PriceChange, type SelectedLine } from './priceAdjustment'
-import { lowStockLimit, lowUnitLimit } from './stockPriority'
 
 export type Draft = Record<string, { price?: string, quantity?: string }>
 
@@ -25,8 +24,7 @@ export function manualDraft(stock: readonly StockItem[], target: number, draft: 
   if (!basket.length) return { error: 'Enter a quantity to begin.' }
   // Indicative totals only. Actual consent is checked separately at review and save.
   const result = previewManual(stock, basket, target, changes, true)
-  if (result.status === 'invalid') return { error: result.error === 'low-stock-limit'
-    ? 'Use at most two units across products with 10 or fewer available.' : result.error }
+  if (result.status === 'invalid') return { error: result.error }
   return { basket, changes, result }
 }
 
@@ -38,7 +36,7 @@ export function nearestSingle(stock: readonly StockItem[], target: number): Draf
   for (const item of stock) {
     if (!item.quantity) continue
     const price = BigInt(item.referencePricePaise)
-    const cap = BigInt(item.quantity <= lowStockLimit ? Math.min(item.quantity, lowUnitLimit) : item.quantity)
+    const cap = BigInt(item.quantity)
     const floor = gross * 100n / (103n * price)
     for (const n of [floor, floor + 1n]) {
       const q = n > cap ? cap : n

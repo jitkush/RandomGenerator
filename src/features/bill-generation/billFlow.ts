@@ -46,7 +46,11 @@ export async function reviewBills(store: InventoryStore, target: number, budget 
   }
   const options = result.recommendations.map(candidate => prepare(store, before, candidate, current => {
     if (!validateCandidate(current.master, target, candidate)) throw new Error('Invalid bill')
-    return candidate
+    // Verify the selected result against the same staged policy, even for worker output.
+    const allowed = recommendBills(current.master, target, current.approvedBill, budget).recommendations
+      .find(option => serialize(option) === serialize(candidate))
+    if (!allowed) throw new Error('Bill is outside the current search priority. Review again.')
+    return allowed
   }))
   return { options, status: result.status, version: before.version,
     hasStock: before.master.some(item => item.quantity > 0) }

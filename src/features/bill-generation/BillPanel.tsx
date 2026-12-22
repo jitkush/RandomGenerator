@@ -1,3 +1,4 @@
+import { grossPaise, subtotalGuide } from './billMath'
 import { formatPrice } from '../../domain/pricing'
 import { manualDraft, nearestSingle, type Draft } from './manualDraft'
 import { workerSearch } from './workerSearch'
@@ -10,6 +11,14 @@ import { resolveBill, reviewBills, reviewManual } from './billFlow'
 function money(amount: bigint) {
   const value = amount < 0n ? -amount : amount
   return (amount < 0n ? '-' : '') + '₹' + (value / 100n) + '.' + String(value % 100n).padStart(2, '0')
+}
+
+function Differences({ bill, target }: { bill: Candidate, target: bigint }) {
+  const signed = (n: bigint) => (n > 0n ? '+' : '') + money(n)
+  return <>
+    <p>Subtotal difference (actual − guide) {signed(bill.subtotalPaise - subtotalGuide(target))}</p>
+    <p>Gross difference (total − target) {signed(bill.finalPaise - target)}</p>
+  </>
 }
 
 function Details({ bill }: { bill: Candidate }) {
@@ -63,8 +72,8 @@ export function BillPanel({ store }: { store: InventoryStore }) {
       setStock(fresh.master)
       const lines = result.options[0]?.bill.lines
       setDraft(lines ? Object.fromEntries(lines.map(line => [line.id, { quantity: String(line.quantity) }]))
-        : nearestSingle(fresh.master, target))
-      setMessage(lines ? 'Suggested an exact match. Review quantities.' :
+        : result.status === 'limited' ? {} : nearestSingle(fresh.master, target))
+      setMessage(result.status === 'limited' ? 'Search incomplete. No further priority was tried.' : lines ? 'Suggested an exact match. Review quantities.' :
         'Single-product estimate only. Check the difference before review.')
     } catch { setMessage('Could not suggest quantities. Check stock and try again.') }
     finally { setBusy(false) }
@@ -113,6 +122,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
 
   return <section>
     <h2>Single bill</h2>
+    {valid && <p>Target taxable subtotal (guide) {money(subtotalGuide(grossPaise(target)))}</p>}
     {!options.length && <form onSubmit={preview}>
       <fieldset disabled={busy}>
         <label>Gross target (₹) <input name="target" inputMode="numeric" required value={gross}
@@ -143,7 +153,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
           })}</div>
           <div aria-live="polite">{live.error || (live.result && <>
             <Details bill={live.result} />
-            <p>Difference (total − target) {money(live.result.finalPaise - live.result.targetPaise)}</p>
+            <Differences bill={live.result} target={live.result.targetPaise} />
             {!!live.changes.length && <label><input type="checkbox" checked={agreed}
               onChange={e => setAgreed(e.target.checked)} /> Customer agreed to all custom prices</label>}
           </>)}</div>
@@ -154,6 +164,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
     <p role="status">{message}</p>
     {options.map((option, i) => <article key={option.id}>
       <Details bill={option.bill} />
+      <Differences bill={option.bill} target={grossPaise(target)} />
       <button disabled={busy} onClick={() => save(option)}>Approve and save option {i + 1}</button>
     </article>)}
     {!!options.length && <button disabled={busy} onClick={() => { setOptions([]); setMessage('Cancelled.') }}>Cancel</button>}

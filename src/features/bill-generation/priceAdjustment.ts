@@ -27,7 +27,13 @@ export function previewAdjustment(stock: readonly StockItem[], basket: readonly 
   if (change.customerAgreed !== true) return invalid('agreement-required')
   if (![-100, -50, 50, 100].includes(change.unitDeltaPaise)) return invalid('invalid-increment')
 
-  return previewManual(stock, basket, rupees, changes)
+  const result = previewManual(stock, basket, rupees, changes)
+  if (result.status === 'invalid') return result
+  // Keep the original restricted adjustment API separate from manual billing.
+  const byId = indexStock(stock)
+  const scarce = result.lines.reduce((n, line) =>
+    n + (byId.get(line.id)!.quantity <= lowStockLimit ? line.quantity : 0), 0)
+  return scarce > lowUnitLimit ? invalid('low-stock-limit') : result
 }
 
 export function previewManual(stock: readonly StockItem[], basket: readonly SelectedLine[],
@@ -49,7 +55,6 @@ export function previewManual(stock: readonly StockItem[], basket: readonly Sele
   }
   const seen = new Set<string>()
   const lines: SaleLine[] = []
-  let lowUnits = 0
   let subtotal = 0n
   let original = 0n
   for (const line of basket) {
@@ -64,8 +69,6 @@ export function previewManual(stock: readonly StockItem[], basket: readonly Sele
         inventoryKey(line) !== inventoryKey(item)) return invalid('stale-product', id)
     if (!Number.isSafeInteger(quantity) || quantity < 1) return invalid('invalid-quantity', id)
     if (quantity > item.quantity) return invalid('insufficient-stock', id)
-    if (item.quantity <= lowStockLimit) lowUnits += quantity
-    if (lowUnits > lowUnitLimit) return invalid('low-stock-limit', id)
 
     const unitDeltaPaise = deltas.get(id) ?? 0
     const salePricePaise = referencePricePaise + unitDeltaPaise
