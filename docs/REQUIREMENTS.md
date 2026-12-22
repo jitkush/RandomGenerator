@@ -46,3 +46,7 @@ Only the latest successful upload has an active rollback snapshot. It does not e
 14. Support desktop browsers, Android Chrome and iOS Safari. Exclude Tally integration, AI/ML inference, paid APIs and a separate backend.
 
 See the proposed [high-level design](HLD.md) for data flow and verification boundaries.
+
+### Empty inventory
+
+When there are no positive quantities, show “Inventory is empty. Upload stock first.” Keep a completed search with no match distinct from an incomplete search.

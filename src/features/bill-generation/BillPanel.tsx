@@ -25,10 +25,13 @@ function Details({ bill }: { bill: Candidate }) {
   </>
 }
 
+const emptyStock = 'Inventory is empty. Upload stock first.'
+
 type Option = Awaited<ReturnType<typeof reviewManual>>
 
 export function BillPanel({ store }: { store: InventoryStore }) {
-  const [stock, setStock] = useState<readonly StockItem[]>([])
+  const [stock, setStock] = useState<readonly StockItem[]>()
+  const empty = stock !== undefined && !stock.some(item => item.quantity > 0)
   const [options, setOptions] = useState<Option[]>([])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -42,7 +45,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
   const [gross, setGross] = useState('')
   const target = Number(gross)
   const valid = /^\d+$/.test(gross) && Number.isSafeInteger(target) && target > 0
-  const live = manual && valid ? manualDraft(stock, target, draft, agreed) : undefined
+  const live = manual && valid && stock ? manualDraft(stock, target, draft, agreed) : undefined
 
   function update(id: string, change: Draft[string]) {
     setAgreed(false)
@@ -79,7 +82,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
       } else {
         const result = await reviewBills(store, target, undefined, import.meta.env.MODE === 'test' ? undefined : workerSearch)
         setOptions(result.options)
-        setMessage(result.status === 'limited' ? 'Search incomplete. Only verified matches are shown.' :
+        setMessage(!result.hasStock ? emptyStock : result.status === 'limited' ? 'Search incomplete. Only verified matches are shown.' :
           result.options.length ? 'Review a bill before saving.' : 'No exact match.')
       }
     } catch (error) {
@@ -117,7 +120,8 @@ export function BillPanel({ store }: { store: InventoryStore }) {
         {gross && !valid && <p>Enter a positive whole-rupee target.</p>}
         {valid && <label><input type="checkbox" checked={manual}
           onChange={e => { setManual(e.target.checked); setAgreed(false); setMessage('') }} /> Manual basket</label>}
-        {live && <>
+        {manual && valid && empty && <p>{emptyStock}</p>}
+        {live && stock && !empty && <>
           <button type="button" disabled={!!Object.keys(draft).length || !stock.length} onClick={suggest}>
             Suggest quantities</button>
           <button type="button" onClick={() => { setDraft({}); setAgreed(false); setMessage('') }}>Clear basket</button>

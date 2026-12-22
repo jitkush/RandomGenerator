@@ -48,7 +48,8 @@ export async function reviewBills(store: InventoryStore, target: number, budget 
     if (!validateCandidate(current.master, target, candidate)) throw new Error('Invalid bill')
     return candidate
   }))
-  return { options, status: result.status, version: before.version }
+  return { options, status: result.status, version: before.version,
+    hasStock: before.master.some(item => item.quantity > 0) }
 }
 
 export async function reviewManual(store: InventoryStore, target: number,

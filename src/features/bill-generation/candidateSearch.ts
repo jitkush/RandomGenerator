@@ -76,12 +76,14 @@ function search(stock: readonly StockItem[], items: StockItem[], rupees: number,
       found.set(candidateKey(candidate), candidate)
       if (found.size === 5) return 'filled'
       // Tiny extra lines can still qualify inside the rounding interval.
-      if (!remaining || cheapest[start] > remaining) return
+      if (!remaining) return
     }
     // All regular items precede the first low-stock item.
     if (lines.length === 12 || lowLeft === 0) return
     // Increasing indices enumerate each product set once, with at most 12 stack frames plus root.
     for (let i = start; i < items.length; i++) {
+      // Check after accepting the current basket. A later, cheaper item may still fit.
+      if (remaining < cheapest[i]) return
       if (remaining - width > capacity[i] || remaining % divisor[i] > width) return
       if (visited >= budget) return 'limited'
       visited++

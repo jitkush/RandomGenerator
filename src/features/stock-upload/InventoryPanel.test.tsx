@@ -212,3 +212,19 @@ it('preserves reordered recognized headers and omits ignored columns and incompl
   await click('Cancel')
   expect((await store.read()).version).toBe(0)
 })
+
+it.each([false, true])('distinguishes empty inventory from no exact match (depleted %s)', async depleted => {
+  const store = new MemoryInventory({ version: 0, approvedBill: 0, history: [], master: depleted ? [{
+    id: 'a', productName: 'A', normalizedName: 'a', referencePricePaise: 100, quantity: 0, lastApprovedBill: null,
+  }] : [] })
+  render(<BillPanel store={store} />)
+  fireEvent.change(screen.getByLabelText(/Gross target/), { target: { value: '100' } })
+  await click('Preview bill')
+  const message = 'Inventory is empty. Upload stock first.'
+  await screen.findByText(message)
+  fireEvent.click(screen.getByLabelText('Manual basket'))
+  await screen.findByText(message)
+  expect(screen.queryByText('No exact match.')).toBeNull()
+  expect(screen.getByText('Preview bill')).toBeDisabled()
+  expect((await store.read()).version).toBe(0)
+})
