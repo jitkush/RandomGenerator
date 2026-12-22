@@ -1,13 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { InventoryStore } from './inventoryStore'
 import { recordMessages, reviewImport, reviewRestore } from './inventoryFlow'
 
-const sample = 'productName,quantity,referencePrice\nTea,3,20.00\nRice,5,59.50'
+const sample = 'productName,quantity,cp,extraCostPercent,profitPercent\nTea,3,16.00,0,25\nRice,5,50.00,0,19'
 type Review = Awaited<ReturnType<typeof reviewImport | typeof reviewRestore>>
+
+function rupees(paise: number) {
+  const digits = String(paise).padStart(3, '0')
+  return '₹' + digits.slice(0, -2) + '.' + digits.slice(-2)
+}
 
 export function InventoryPanel({ store }: { store: InventoryStore }) {
   const [review, setReview] = useState<Review>()
   const [message, setMessage] = useState('')
+  const selection = useRef<symbol | null>(null)
+  const [loadingFile, setLoadingFile] = useState(false)
   const [busy, setBusy] = useState(false)
   const [version, setVersion] = useState<number>()
   const [reason, setReason] = useState('')
@@ -18,7 +25,7 @@ export function InventoryPanel({ store }: { store: InventoryStore }) {
     store.read().then(state => {
       if (active) setVersion(state.version)
     }).catch(() => { if (active) setMessage('Cannot read inventory.') })
-    return () => { active = false }
+    return () => { active = false; selection.current = null }
   }, [store])
 
   useEffect(() => {
@@ -33,6 +40,32 @@ export function InventoryPanel({ store }: { store: InventoryStore }) {
       })
     return () => { active = false }
   }, [store, version])
+
+  function cancel() {
+    selection.current = null
+    setLoadingFile(false)
+    setReview(undefined)
+    setMessage('Cancelled.')
+  }
+
+  async function previewFile(file: File) {
+    const request = Symbol()
+    selection.current = request
+    setLoadingFile(true)
+    setMessage('')
+    try {
+      const bytes = await file.arrayBuffer()
+      if (selection.current !== request) return
+      const next = await reviewImport(store, bytes)
+      if (selection.current === request) setReview(next)
+    } catch (error) {
+      if (selection.current === request) {
+        setMessage(error instanceof Error ? error.message : 'Could not preview CSV.')
+      }
+    } finally {
+      if (selection.current === request) setLoadingFile(false)
+    }
+  }
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -56,24 +89,26 @@ export function InventoryPanel({ store }: { store: InventoryStore }) {
   }
 
   return (
-    <section aria-labelledby="inventory-title" aria-busy={busy}>
-      <h2 id="inventory-title">Inventory recovery � local demo</h2>
+    <section aria-labelledby="inventory-title" aria-busy={busy || loadingFile}>
+      <h2 id="inventory-title">Inventory recovery</h2>
 
       <p>Inventory version {version ?? '.'}</p>
       {!review && <>
+        <a href="/inventory-template.csv" download>Download CSV template</a>
         <label>Preview a synthetic CSV
           <input type="file" accept=".csv,text/csv" disabled={busy || version === undefined}
             onChange={event => {
               const file = event.target.files?.[0]
               event.target.value = ''
-              if (file) void run(async () => setReview(await reviewImport(store, await file.arrayBuffer())))
+              if (file) void previewFile(file)
             }} />
         </label>
-        <button disabled={busy || version === undefined} onClick={() => run(async () =>
+        {loadingFile && <button onClick={cancel}>Cancel</button>}
+        <button disabled={busy || loadingFile || version === undefined} onClick={() => run(async () =>
           setReview(await reviewImport(store, new TextEncoder().encode(sample).buffer)))}>
           Preview sample CSV
         </button>
-        <button disabled={busy || !available} onClick={() => run(async () =>
+        <button disabled={busy || loadingFile || !available} onClick={() => run(async () =>
           setReview(await reviewRestore(store)))}>
           Restore Previous Inventory
         </button>
@@ -83,8 +118,16 @@ export function InventoryPanel({ store }: { store: InventoryStore }) {
         {'preview' in review ? <>
           <h3>Review stock changes</h3>
           {recordMessages(review.preview.issues).map(message => <p key={message}>{message} (skipped)</p>)}
-          <ul>{review.preview.changes.map(({ item, before, after }) =>
-            <li key={item.id}>{item.productName} � {before}  {after} units</li>)}</ul>
+          <div className="table-scroll"><table aria-label="Parsed CSV">
+            <thead><tr>{review.preview.columns.map(column =>
+              <th key={column} scope="col">{column}</th>)}</tr></thead>
+            <tbody>{review.preview.rows.map(row =>
+              <tr key={row.row}>{review.preview.columns.map(column =>
+                <td key={column}>{column === 'referencePrice'
+                  ? rupees(row.referencePricePaise) : column === 'cp' ? rupees(row.pricing!.cpPaise)
+                    : column === 'extraCostPercent' || column === 'profitPercent'
+                      ? row.pricing?.[column] : row[column]}</td>)}</tr>)}</tbody>
+          </table></div>
         </> : <>
           <h3>Restore stock from version {review.priorVersion}?</h3>
           <p>This replaces the entire inventory. Upload history remains.</p>
@@ -95,7 +138,7 @@ export function InventoryPanel({ store }: { store: InventoryStore }) {
         <button disabled={busy} onClick={() => run(confirm)}>
           {'apply' in review ? 'Back up and apply' : 'Confirm restore'}
         </button>
-        <button disabled={busy} onClick={() => { setReview(undefined); setMessage('Cancelled.') }}>Cancel</button>
+        <button disabled={busy} onClick={cancel}>Cancel</button>
       </>}
       <p role="status">{message}</p>
     </section>

@@ -1,5 +1,9 @@
 # Progress
 
+## Owner-only staging update
+
+Added priced CSV template, itemized inventory, editable manual baskets with live GST and exact-target review, worker search and protected staging workspace. Legacy rows require no rewrite. Staging uses the existing owner rules, with no enrollment or production schema redesign. Earlier phase notes below are historical.
+
 ## Completed phases
 
 - Phase 0: Environment verification and Firebase CLI/project-access verification.

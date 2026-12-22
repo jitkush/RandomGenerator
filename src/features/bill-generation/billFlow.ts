@@ -1,6 +1,6 @@
 import { recommendBills } from './candidateSearch'
 import { validateCandidate, type Candidate } from './billValidation'
-import { previewAdjustment, type PriceChange, type SelectedLine } from './priceAdjustment'
+import { previewManual, type PriceChange, type SelectedLine } from './priceAdjustment'
 import { bounded, serialize, type Inventory, type InventoryStore, type BillReceipt } from '../stock-upload/inventoryStore'
 import { checkCurrent, digest, replay, snapshot } from '../stock-upload/inventoryFlow'
 
@@ -34,10 +34,16 @@ function prepare(store: InventoryStore, before: Inventory, bill: Candidate,
   return { id, bill: structuredClone(bill), approve }
 }
 
-export async function reviewBills(store: InventoryStore, target: number, budget = 100_000) {
+export async function reviewBills(store: InventoryStore, target: number, budget = 100_000,
+  search?: typeof import('./workerSearch').workerSearch) {
   const before = await store.read()
   snapshot(before)
-  const result = recommendBills(before.master, target, before.approvedBill, budget)
+  const result = search ? await search(before, target, budget)
+    : recommendBills(before.master, target, before.approvedBill, budget)
+  if (search) checkCurrent(before, await store.read())
+  for (const candidate of result.recommendations) {
+    if (!validateCandidate(before.master, target, candidate)) throw new Error('Invalid bill')
+  }
   const options = result.recommendations.map(candidate => prepare(store, before, candidate, current => {
     if (!validateCandidate(current.master, target, candidate)) throw new Error('Invalid bill')
     return candidate
@@ -52,7 +58,7 @@ export async function reviewManual(store: InventoryStore, target: number,
   const before = await store.read()
   snapshot(before)
   const check = (state: Inventory) => {
-    const result = previewAdjustment(state.master, selected, target, agreed)
+    const result = previewManual(state.master, selected, target, agreed)
     if (result.status === 'invalid') throw new Error(result.error)
     if (!result.eligible) throw new Error('Target mismatch. Actual final paise: ' + result.finalPaise)
     return result

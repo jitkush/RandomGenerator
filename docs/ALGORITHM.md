@@ -20,7 +20,7 @@ The default budget is 100,000 steps. Each considered product and each attempted 
 - exhausted — all possibilities resolved. Zero matches proves absence for this snapshot at reference prices.
 - limited — the budget stopped exploration. Keep verified matches but draw no conclusion about unseen possibilities.
 
-No approximate bills are returned. Search uses reference prices only. Worker integration remains deferred.
+No approximate bills are returned. Search uses reference prices only. The staging worker runs the same reference-price search.
 
 ## Phase 5 recommendations
 
@@ -32,6 +32,8 @@ Both passes use the baseline depth-first engine. For priority traversal, take th
 
 Share one step budget across passes. The passes array records pass name, available budget, visited steps and termination. Overall visited sums the passes and status describes the last pass. Stop at five distinct verified candidates. Return their first two in recommendations, or fewer if necessary. This order reflects traversal and makes no global optimality claim.
 
-## Phase 6 manual adjustment
+## Product pricing and manual review
 
-The selected basket can be a near miss. The preview never searches for one. Require 1 to 12 distinct matching identities and positive safe quantities within stock. Count low units from the fresh snapshot across all lines. Apply only the confirmed signed change to its selected unit price. Multiply both the actual unit price and the signed change by the selected quantity using bigint. Recompute original and sale totals independently with the same split GST and round-off formulas. A valid nonmatch shows its actual final amount with eligible false. No preview changes inventory, history or reference prices.
+Compute actual CP by adding the per-row extra cost percentage to CP, then apply profit as a markup on that rounded cost. Round half up to integer paise at each step. Multiply decimal digits from the right and propagate carry so no floating-point conversion or large power of ten is needed. Canonicalize equivalent decimal rates, keeping distinct inputs that yield equal prices. The 80.00, 10, 25 and 100.00, 0, 10 samples both yield 110.00.
+
+Use the first verified exact recommendation for optional quantity prefill. Otherwise compare the stock-bounded floor and next integer quantities around the inverse-tax target for each single product. This limited estimate never grants approval. For manual selection multiply each chosen unit price by quantity in bigint and apply the same tax and round-off as search. Check the original stock identity and approved quantities again on save. Changes require fresh consent. No reference price or cost changes.

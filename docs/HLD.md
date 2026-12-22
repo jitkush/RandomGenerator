@@ -30,14 +30,14 @@ The following modules live in src/features/stock-upload/. The inventory types an
 
 ## Bill generation
 
-1. Pass a read-only stock snapshot, whole-rupee gross and latest approved bill sequence to recommendBills in candidateSearch.ts. stockPriority.ts orders products from this snapshot. Worker integration is deferred.
+1. Pass a read-only stock snapshot, whole-rupee gross and latest approved bill sequence to recommendBills in candidateSearch.ts. stockPriority.ts orders products from this snapshot. The worker runs this search in staging.
 2. Search the actual subtotals that naturally round to the requested gross. See [candidate search](ALGORITHM.md) for bounds, limits and ordering.
 3. Recheck each line against original stock, recompute split GST and signed round-off and require exact final equality. Expose whether the search stopped early, exhausted the possibilities or reached its budget. Return per-pass budgets, visits and termination with the first two verified results. No inventory or recency writes.
 4. Process a single bill. Approval updates quantities and approved recency atomically.
 
 ## Manual sale preview
 
-priceAdjustment.ts exposes previewAdjustment(stock, basket, rupees, changes). Supply fresh stock, selected IDs with names, normalized names, reference prices and quantities, and exactly one change with id, unitDeltaPaise and customerAgreed. The caller must obtain genuine agreement. The module returns invalid with an error code or preview with original totals, reconstructed sale lines, adjusted totals and eligibility. Approval and writes are separate later operations.
+manualDraft.ts calculates local totals. priceAdjustment.ts exposes previewManual for any number of agreed custom line prices and retains previewAdjustment for legacy fixed-increment callers. billFlow.ts prepares and independently rechecks each bill inside the save transaction.
 
 ## Production write path to verify
 
@@ -51,7 +51,7 @@ Test parser diagnostics and price conversion, additive merges, bounded search, G
 
 ## Phase 8 local storage boundary
 
-The development-only LocalWorkspace defaults to MemoryInventory. npm run dev -- --mode emulator selects EmulatorInventory on 127.0.0.1:8787 with project demo-inventory-local and a simulated demo-owner identity. Use synthetic data only. Neither mode uses production credentials. Session memory resets on page reload. Emulator state survives a browser reload but is lost on emulator shutdown. The production build omits these screens.
+The development-only LocalWorkspace defaults to MemoryInventory. npm run dev -- --mode emulator selects EmulatorInventory on 127.0.0.1:8787 with project demo-inventory-local and a simulated demo-owner identity. Use synthetic data only. Neither mode uses production credentials. Session memory resets on page reload. Emulator state survives a browser reload but is lost on emulator shutdown. The default build omits these screens. Staging mounts Workspace after owner verification. InventoryList shows all items including legacy rows with unknown cost fields. See LLD.md.
 
 ### Run locally on Windows
 

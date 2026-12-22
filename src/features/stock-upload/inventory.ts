@@ -1,7 +1,9 @@
+import { paise, percentage, referencePrice, type Pricing } from '../../domain/pricing'
 import type { InventoryEntry } from '../../domain/inventory'
 
-const required = ['productName', 'quantity', 'referencePrice'] as const
-type Field = typeof required[number]
+const legacy = ['productName', 'quantity', 'referencePrice'] as const
+const priced = ['productName', 'quantity', 'cp', 'extraCostPercent', 'profitPercent'] as const
+type Field = typeof legacy[number] | typeof priced[number]
 
 export interface Diagnostic {
   row: number
@@ -11,6 +13,7 @@ export interface Diagnostic {
 }
 
 export interface ImportResult {
+  columns?: readonly Field[]
   rows: (InventoryEntry & { row: number })[]
   issues: Diagnostic[]
   eligibleForApproval: boolean
@@ -73,12 +76,6 @@ function* records(text: string) {
   }
 }
 
-function paise(text: string) {
-  if (!/^\d+(\.\d{1,2})?$/.test(text)) return NaN
-  const [whole, fraction = ''] = text.split('.')
-  return Number(whole + fraction.padEnd(2, '0'))
-}
-
 export function parseInventoryCsv(input: string): ImportResult {
   const rows: ImportResult['rows'] = []
   const issues: Diagnostic[] = []
@@ -87,12 +84,17 @@ export function parseInventoryCsv(input: string): ImportResult {
     issues: [...issues, { row, kind: 'structure', reason }],
   })
 
+  let required: readonly Field[] = legacy
   let headers: string[] | undefined
   const text = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trimEnd()
   for (const { row, cells, error } of records(text)) {
     if (!cells) return fail(row, error)
     if (!headers) {
       headers = cells.map(cell => cell.trim())
+      if (headers.some(name => priced.slice(2).some(field => field === name))) {
+        if (headers.includes('referencePrice')) return fail(row, 'Remove referencePrice. It is calculated from costs.')
+        required = priced
+      }
       for (const field of required) {
         if (headers.filter(name => name === field).length !== 1) {
           return fail(row, 'Expected exactly one header named ' + field)
@@ -102,10 +104,11 @@ export function parseInventoryCsv(input: string): ImportResult {
     }
     if (cells.length !== headers.length) return fail(row, 'Field count differs from header')
     const columns = headers
-    const [rawName, count, price] = required.map(field => cells[columns.indexOf(field)].trim())
+    const [rawName, count, price, extra, profit] = required.map(field => cells[columns.indexOf(field)].trim())
     const productName = rawName.replace(/\s+/g, ' ')
     const quantity = /^\d+$/.test(count) ? Number(count) : NaN
-    const referencePricePaise = paise(price)
+    let referencePricePaise = paise(price)
+    let pricing: Pricing | undefined
     const before = issues.length
     function check(field: Field, raw: string, valid: boolean, reason: string) {
       if (!raw) issues.push({ row, field, kind: 'incomplete', reason: 'Missing value' })
@@ -114,15 +117,30 @@ export function parseInventoryCsv(input: string): ImportResult {
     check('productName', productName, true, '')
     check('quantity', count, Number.isSafeInteger(quantity) && quantity > 0,
       'Expected a positive safe integer')
-    check('referencePrice', price, Number.isSafeInteger(referencePricePaise) && referencePricePaise > 0,
+    if (required === priced) {
+      const cpPaise = referencePricePaise
+      const extraCostPercent = percentage(extra)
+      const profitPercent = percentage(profit)
+      check('cp', price, Number.isSafeInteger(cpPaise) && cpPaise > 0, 'Expected a positive cost with up to two decimals')
+      check('extraCostPercent', extra, extraCostPercent !== undefined, 'Expected a non-negative percentage')
+      check('profitPercent', profit, profitPercent !== undefined, 'Expected a non-negative percentage')
+      if (extraCostPercent !== undefined && profitPercent !== undefined && Number.isSafeInteger(cpPaise) && cpPaise > 0) {
+        pricing = { cpPaise, extraCostPercent, profitPercent }
+        referencePricePaise = referencePrice(pricing)
+        check('referencePrice', price, Number.isSafeInteger(referencePricePaise), 'Calculated price exceeds safe paise range')
+      }
+    } else check('referencePrice', price, Number.isSafeInteger(referencePricePaise) && referencePricePaise > 0,
       'Expected a positive price with up to two decimals within the safe paise range')
     if (issues.length === before) {
       const normalizedName = productName.toLowerCase()
-      rows.push({ row, productName, normalizedName, quantity, referencePricePaise })
+      rows.push({ ...(pricing && { pricing }), row, productName, normalizedName, quantity, referencePricePaise })
     }
   }
   if (!rows.length && !issues.length) {
     issues.push({ row: 1, kind: 'empty', reason: 'No inventory records found' })
   }
-  return { rows, issues, eligibleForApproval: rows.length > 0 && issues.every(i => i.kind === 'incomplete') }
+  const columns = headers?.filter((name): name is Field => required.some(field => field === name))
+  if (required === priced) columns?.push('referencePrice')
+  const eligibleForApproval = rows.length > 0 && issues.every(i => i.kind === 'incomplete')
+  return eligibleForApproval ? { columns, rows, issues, eligibleForApproval } : { rows, issues, eligibleForApproval }
 }

@@ -30,3 +30,9 @@ Run `./scripts/notify.ps1 -Event Approval -Detail 'Phase 2 needs approval'` from
 1. Codex CLI 0.178.0 reported ChatGPT login. Copilot CLI 1.0.128 authenticated through GitHub OAuth. Both were installed. Four test popups returned successfully.
 2. Copilot reviewed the three documents. Codex confirmed Phase 2 is pending, business rules remain open and the recorded audit concerned development dependencies. Phase 1.2 approval superseded the old pending-upgrade note. Billing configuration was outside the evidence.
 3. Codex applied the two pins and passed the results in PROGRESS.md, manifest diff, selected lock metadata, Vite configuration and test source directly to Copilot. Copilot confirmed compatibility and flagged Node 20 exclusion, existing Vite resolution and time-limited audit evidence. Codex confirmed the engine and peer ranges in the lockfile and checked all direct pins. No implementation corrections required. Phase 2 remains pending.
+
+### Pricing and inventory verification
+
+Codex worked in an isolated copy and retained the original checkout. Copilot independently proposed pricing, stock and retry scenarios, then ran the suite with only npm test permission. The first run passed 188 tests. An unchecked-consent concern was contradicted by the UI regression. A decimal resource concern led to bounded carry arithmetic. Recheck the owner-only build and emulator before publishing.
+
+The owner-only follow-up ran 189 tests through Copilot with exit code zero. A question about partial cost headers led to a separate regression covering each cost column combined with legacy referencePrice. Chrome checks used an isolated synthetic session at narrow and desktop widths. No real account was used for functional tests.

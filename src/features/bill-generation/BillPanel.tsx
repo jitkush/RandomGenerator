@@ -1,3 +1,6 @@
+import { formatPrice } from '../../domain/pricing'
+import { manualDraft, nearestSingle, type Draft } from './manualDraft'
+import { workerSearch } from './workerSearch'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { InventoryStore, SavedBill } from '../stock-upload/inventoryStore'
 import type { StockItem } from '../../domain/inventory'
@@ -33,20 +36,48 @@ export function BillPanel({ store }: { store: InventoryStore }) {
     store.read().then(state => setStock(state.master)).catch(() => setMessage('Inventory unavailable.'))
   }, [store])
 
+  const [manual, setManual] = useState(false)
+  const [draft, setDraft] = useState<Draft>({})
+  const [agreed, setAgreed] = useState(false)
+  const [gross, setGross] = useState('')
+  const target = Number(gross)
+  const valid = /^\d+$/.test(gross) && Number.isSafeInteger(target) && target > 0
+  const live = manual && valid ? manualDraft(stock, target, draft, agreed) : undefined
+
+  function update(id: string, change: Draft[string]) {
+    setAgreed(false)
+    setMessage('')
+    setDraft({ ...draft, [id]: { ...draft[id], ...change } })
+  }
+
+  async function suggest() {
+    setBusy(true)
+    setAgreed(false)
+    try {
+      const result = await reviewBills(store, target, undefined, import.meta.env.MODE === 'test' ? undefined : workerSearch)
+      const fresh = await store.read()
+      if (fresh.version !== result.version) throw new Error('Stale suggestion')
+      setStock(fresh.master)
+      const lines = result.options[0]?.bill.lines
+      setDraft(lines ? Object.fromEntries(lines.map(line => [line.id, { quantity: String(line.quantity) }]))
+        : nearestSingle(fresh.master, target))
+      setMessage(lines ? 'Suggested an exact match. Review quantities.' :
+        'Single-product estimate only. Check the difference before review.')
+    } catch { setMessage('Could not suggest quantities. Check stock and try again.') }
+    finally { setBusy(false) }
+  }
+
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
-    const data = new FormData(event.currentTarget)
-    const target = Number(data.get('target'))
+    setOptions([])
     try {
-      if (data.has('manual')) {
-        const basket = stock.map((row, i) => ({ ...row, quantity: Number(data.get('q' + i)) }))
-          .filter(row => row.quantity !== 0)
-        setOptions([await reviewManual(store, target, basket, [{ id: String(data.get('id')),
-          unitDeltaPaise: Number(data.get('delta')), customerAgreed: data.has('agreed') }])])
-        setMessage('Review the agreed price before saving.')
+      if (manual) {
+        if (!live?.result?.eligible) return
+        setOptions([await reviewManual(store, target, live.basket, live.changes)])
+        setMessage('Review selling prices and quantities before saving.')
       } else {
-        const result = await reviewBills(store, target)
+        const result = await reviewBills(store, target, undefined, import.meta.env.MODE === 'test' ? undefined : workerSearch)
         setOptions(result.options)
         setMessage(result.status === 'limited' ? 'Search incomplete. Only verified matches are shown.' :
           result.options.length ? 'Review a bill before saving.' : 'No exact match.')
@@ -66,6 +97,10 @@ export function BillPanel({ store }: { store: InventoryStore }) {
         if (!number) throw error
       }
       setOptions([])
+      setDraft({})
+      setGross('')
+      setAgreed(false)
+      setManual(false)
       setMessage('Saved bill #' + number)
       setStock((await store.read()).master)
     } catch (error) {
@@ -77,20 +112,39 @@ export function BillPanel({ store }: { store: InventoryStore }) {
     <h2>Single bill</h2>
     {!options.length && <form onSubmit={preview}>
       <fieldset disabled={busy}>
-        <label>Gross target (₹) <input name="target" type="number" min="1" required /></label>
-        <details>
-          <summary>Manual basket and price agreement</summary>
-          <label><input name="manual" type="checkbox" /> Use this basket instead of search</label>
-          {stock.map((row, i) => <label key={row.id}>{row.productName} · {money(BigInt(row.referencePricePaise))}
-            {' · '}{row.quantity} available <input type="number" name={'q' + i} min="0" max={row.quantity} />
-          </label>)}
-          <label>Adjusted product <select name="id">{stock.map(row =>
-            <option key={row.id} value={row.id}>{row.productName} · {money(BigInt(row.referencePricePaise))}</option>)}</select></label>
-          <label>Change per unit in paise <select name="delta">{[-100, -50, 50, 100].map(n =>
-            <option key={n}>{n}</option>)}</select></label>
-          <label><input type="checkbox" name="agreed" /> Customer agreed to this price</label>
-        </details>
-        <button>Preview bill</button>
+        <label>Gross target (₹) <input name="target" inputMode="numeric" required value={gross}
+          onChange={e => { setGross(e.target.value); setAgreed(false); setMessage('') }} /></label>
+        {gross && !valid && <p>Enter a positive whole-rupee target.</p>}
+        {valid && <label><input type="checkbox" checked={manual}
+          onChange={e => { setManual(e.target.checked); setAgreed(false); setMessage('') }} /> Manual basket</label>}
+        {live && <>
+          <button type="button" disabled={!!Object.keys(draft).length || !stock.length} onClick={suggest}>
+            Suggest quantities</button>
+          <button type="button" onClick={() => { setDraft({}); setAgreed(false); setMessage('') }}>Clear basket</button>
+          <p>Leave selling price blank to use the reference price.</p>
+          <div className="manual-lines">{stock.map(row => {
+            const entry = draft[row.id]
+            return <div key={row.id} className="manual-line">
+              <div><strong>{row.productName}</strong> · {row.quantity} available
+                <br />Reference ₹{formatPrice(row.referencePricePaise)}
+                {row.pricing ? <> · CP ₹{formatPrice(row.pricing.cpPaise)} · {row.pricing.extraCostPercent}% + {row.pricing.profitPercent}%</> : ' · CP unknown'}
+              </div>
+              <label>Quantity<input aria-label={'Quantity for ' + row.productName} inputMode="numeric"
+                disabled={!row.quantity} value={entry?.quantity ?? ''}
+                onChange={e => update(row.id, { quantity: e.target.value })} /></label>
+              <label>Selling ₹<input aria-label={'Selling price for ' + row.productName} inputMode="decimal"
+                disabled={!row.quantity} placeholder={formatPrice(row.referencePricePaise)} value={entry?.price ?? ''}
+                onChange={e => update(row.id, { price: e.target.value })} /></label>
+            </div>
+          })}</div>
+          <div aria-live="polite">{live.error || (live.result && <>
+            <Details bill={live.result} />
+            <p>Difference (total − target) {money(live.result.finalPaise - live.result.targetPaise)}</p>
+            {!!live.changes.length && <label><input type="checkbox" checked={agreed}
+              onChange={e => setAgreed(e.target.checked)} /> Customer agreed to all custom prices</label>}
+          </>)}</div>
+        </>}
+        <button disabled={!valid || (manual && !live?.result?.eligible)}>Preview bill</button>
       </fieldset>
     </form>}
     <p role="status">{message}</p>

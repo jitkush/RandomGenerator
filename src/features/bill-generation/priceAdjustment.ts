@@ -1,3 +1,4 @@
+import { inventoryKey } from '../../domain/inventory'
 import type { StockItem } from '../../domain/inventory'
 import { billTotals, grossPaise } from './billMath'
 import { indexStock } from './billValidation'
@@ -26,6 +27,20 @@ export function previewAdjustment(stock: readonly StockItem[], basket: readonly 
   if (change.customerAgreed !== true) return invalid('agreement-required')
   if (![-100, -50, 50, 100].includes(change.unitDeltaPaise)) return invalid('invalid-increment')
 
+  return previewManual(stock, basket, rupees, changes)
+}
+
+export function previewManual(stock: readonly StockItem[], basket: readonly SelectedLine[],
+  rupees: number, changes: readonly PriceChange[], indicative = false) {
+  if (!Number.isSafeInteger(rupees) || rupees < 1) return invalid('invalid-target')
+  if (!Array.isArray(basket) || !basket.length || basket.length > 12) return invalid('line-count')
+  if (!Array.isArray(changes) || changes.length > basket.length) return invalid('change-count')
+  const deltas = new Map<string, number>()
+  for (const change of changes) {
+    if (!change || deltas.has(change.id) || !Number.isSafeInteger(change.unitDeltaPaise)) return invalid('invalid-change')
+    if (!indicative && change.customerAgreed !== true) return invalid('agreement-required')
+    deltas.set(change.id, change.unitDeltaPaise)
+  }
   let byId: Map<string, StockItem>
   try {
     byId = indexStock(stock)
@@ -46,13 +61,13 @@ export function previewAdjustment(stock: readonly StockItem[], basket: readonly 
     if (!item) return invalid('missing-product', id)
     const { productName, normalizedName, referencePricePaise } = item
     if (line.productName !== productName || line.normalizedName !== normalizedName ||
-        line.referencePricePaise !== referencePricePaise) return invalid('stale-product', id)
+        inventoryKey(line) !== inventoryKey(item)) return invalid('stale-product', id)
     if (!Number.isSafeInteger(quantity) || quantity < 1) return invalid('invalid-quantity', id)
     if (quantity > item.quantity) return invalid('insufficient-stock', id)
     if (item.quantity <= lowStockLimit) lowUnits += quantity
     if (lowUnits > lowUnitLimit) return invalid('low-stock-limit', id)
 
-    const unitDeltaPaise = id === change.id ? change.unitDeltaPaise : 0
+    const unitDeltaPaise = deltas.get(id) ?? 0
     const salePricePaise = referencePricePaise + unitDeltaPaise
     if (!Number.isSafeInteger(salePricePaise) || salePricePaise <= 0) return invalid('invalid-price', id)
     const units = BigInt(quantity)
@@ -62,9 +77,9 @@ export function previewAdjustment(stock: readonly StockItem[], basket: readonly 
     lines.push({ id, productName, normalizedName, quantity, referencePricePaise, salePricePaise,
       unitDeltaPaise, lineDeltaPaise: BigInt(unitDeltaPaise) * units, lineTotalPaise })
   }
-  if (!seen.has(change.id)) return invalid('change-outside-basket', change.id)
+  for (const change of changes) if (!seen.has(change.id)) return invalid('change-outside-basket', change.id)
   const targetPaise = grossPaise(rupees)
   const totals = billTotals(subtotal)
-  return { status: 'preview', eligible: totals.finalPaise === targetPaise, targetPaise,
-    adjustedId: change.id, lines, original: billTotals(original), ...totals } as const
+  return { status: 'preview', eligible: totals.finalPaise === targetPaise && (!indicative || changes.every(c => c.customerAgreed)), targetPaise,
+    adjustedId: changes.length === 1 ? changes[0].id : undefined, customerAgreed: !indicative && changes.length > 0, lines, original: billTotals(original), ...totals } as const
 }

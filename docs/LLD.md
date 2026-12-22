@@ -1,0 +1,7 @@
+# Pricing and owner staging
+
+- domain/pricing.ts uses integer CP and normalized decimal rate strings. InventoryEntry.pricing is optional only for legacy rows. No migration or backfill occurs. The shared inventoryKey includes the entire basis when known. planStock checks the calculated price and allocates IDs only for new keys.
+- inventory.ts recognizes cost headers, rejects mixed schemas and appends referencePrice to accepted preview columns. InventoryPanel keeps file selection guards. inventoryFlow verifies the immutable snapshot and replays approval on fresh state. Existing serialized payload and receipt paths are unchanged.
+- Workspace routes to InventoryList, BillPanel and BillHistory. Editable quantities and unit prices stay in component memory. Consent clears on edits. Sale lines include actual price and signed deltas. Automatic search still uses reference prices only.
+- Staging checks the expected HTTPS origin, project configuration, Google sign-in and the owner record before mounting. The server rules authorize the owner UID. The local emulator seeds a synthetic owner only. Hosting changes never publish rules.
+- Test with the isolated demo Firestore emulator and VITE_TEST_LOCAL_FIRESTORE=yes plus VITE_TEST_STAGING_RULES=yes for the owner rules. For a verified staging target use VITE_STAGING_PROJECT_ID and npm run build -- --mode staging --outDir dist-staging. Serve only that output. Keep test data synthetic. The existing serialized payload, growing receipts and client validation remain production limitations.

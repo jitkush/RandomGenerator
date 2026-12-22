@@ -59,3 +59,7 @@ Phase 2 produces parsed data and diagnostics only. Phase 3 enforces eligibility 
 - D13. Keep bill details for seven rolling days. Retain sequence, recency and operation markers. Use ordinary bounded deletes on online use.
 - D14. Local emulator and synthetic testing only. No deployment, live credentials, paid backups or production writes.
 - Phases 8–10 — Approve access rules, transaction size limits, retry handling and release checks.
+
+## Current owner pilot
+
+These decisions supersede earlier price-only identity and single-line adjustment limits for manual billing. Preserve each product's original CP and both markups. Keep distinct rate combinations separate even at equal CP and reference price to avoid losing their audit basis. Retain legacy unknown-cost records separately. Allow any positive safe manual price with customer consent, without changing automatic candidate eligibility. Keep the existing owner-only rules and Spark staging boundary.
