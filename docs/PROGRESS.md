@@ -109,3 +109,5 @@ The full audit previously reported three affected development packages (one mode
 - Production authorization, rules hardening and quota readiness. Owner authentication in staging is separate.
 
 - Migration before the demo storage guard and any superseded-backup retention policy.
+
+Local change after 7ef460c. Follow pricing and stock through worker recommendations, manual projection, customer agreement, approval, history and restore. Only presentation changes. Search, pricing, storage and permissions remain unchanged.

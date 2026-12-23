@@ -78,3 +78,18 @@ it('shows exact proposed quantities before applying them', async () => {
   expect(screen.getByLabelText('Quantity for Item 0')).toHaveValue('2')
   expect(screen.getByText('Preview bill')).toBeEnabled()
 })
+
+it('projects adjusted totals before changing a single field', async () => {
+  const store = start([7700,11000],271)
+  click('Preview bill')
+  expect(screen.getByRole('status')).toHaveTextContent('Working')
+  const card = await screen.findByRole('complementary', { name: 'Proposed basket' })
+  for (const label of ['reference ₹77.00','proposed unit price','Subtotal','CGST','SGST','Round-off','Total ₹271.00','Gross difference (total - target) ₹0.00']) {
+    expect(card).toHaveTextContent(label)
+  }
+  expect(screen.getByLabelText('Quantity for Item 0')).toHaveValue('')
+  expect(screen.queryByText(/Approve and save/)).toBeNull()
+  expect((await store.read()).version).toBe(1)
+  fireEvent.change(screen.getByLabelText(/Gross target/), { target: { value: '272' } })
+  expect(screen.queryByText('Proposed basket')).toBeNull()
+})

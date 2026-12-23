@@ -62,3 +62,7 @@ Preserve stock-first traversal and the five stages in ALGORITHM.md. Retain singl
 Show taxable guide, actual subtotal, signed actual minus guide, each tax leg, signed round-off, final total and signed gross difference. A nonzero guide difference never disqualifies an exact gross. On a miss or limit with stock, offer an editable basket on either side of the target. Never imply that a bounded estimate is globally closest. Suggestions must be explicitly applied, keep user edits, and never constitute approval. Separate quantity suggestions from optional selling-price changes. Revalidate stock, identity, quantities, prices and exact gross on save. Automatic suggestions may change a selling price by at most 50 paise per unit in either direction. Do not impose it on manual input.
 
 These rules describe the approved local work. See PROGRESS.md for verified and pending behavior.
+
+## First preview
+
+On first preview show a read-only projection above the inventory with quantities, reference and proposed unit prices, subtotal, split GST, round-off, final and both signed differences. Distinguish incomplete search, exhausted search, loading, errors and empty stock. Preserve drafts. Separate quantity and price application, customer agreement, exact review and explicit save remain mandatory where applicable.

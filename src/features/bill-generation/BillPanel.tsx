@@ -21,12 +21,12 @@ function Differences({ bill, target }: { bill: Candidate, target: bigint }) {
   </>
 }
 
-function Details({ bill }: { bill: Candidate }) {
+function Details({ bill, projected = false }: { bill: Candidate, projected?: boolean }) {
   return <>
     <ul>{bill.lines.map(line => <li key={line.id}>
-      {line.productName} · {line.quantity} x {money(line.lineTotalPaise / BigInt(line.quantity))}
+      {line.productName} · {line.quantity} x {projected && 'proposed unit price '}{money(line.lineTotalPaise / BigInt(line.quantity))}
       {' = '}{money(line.lineTotalPaise)}
-      {line.lineTotalPaise !== BigInt(line.referencePricePaise) * BigInt(line.quantity) &&
+      {(projected || line.lineTotalPaise !== BigInt(line.referencePricePaise) * BigInt(line.quantity)) &&
         <> (reference {money(BigInt(line.referencePricePaise))})</>}
     </li>)}</ul>
     <p>Subtotal {money(bill.subtotalPaise)} · CGST {money(bill.cgstPaise)} · SGST {money(bill.sgstPaise)}
@@ -74,6 +74,8 @@ export function BillPanel({ store }: { store: InventoryStore }) {
       : result.suggestion?.draft
   }
   const proposedRows = pending && quantities(pending)
+
+  const projection = pending && proposedRows && manualDraft(pending.master, target, proposedRows, false)
 
   function populate(result: Awaited<ReturnType<typeof reviewBills>>) {
     const lines = result.options[0]?.bill.lines
@@ -149,7 +151,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
           result.options.length ? 'Review a bill before saving.' : 'No exact match.')
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not preview bill.')
+      setMessage(error instanceof Error ? 'Preview failed. ' + error.message + ' Please retry.' : 'Could not preview bill. Please retry.')
     } finally { setBusy(false) }
   }
 
@@ -178,6 +180,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
 
   return <section>
     <h2>Single bill</h2>
+    <p role="status">{busy ? 'Working on your bill…' : message}</p>
     {valid && <p>Target taxable subtotal (guide) {money(subtotalGuide(grossPaise(target)))}</p>}
     {!options.length && <form onSubmit={preview}>
       <fieldset disabled={busy}>
@@ -190,11 +193,16 @@ export function BillPanel({ store }: { store: InventoryStore }) {
         {live && stock && !empty && <>
           <p aria-live="polite">{count} of 12 products selected · {stock.length} inventory rows
             {count >= 12 && ' · Deselect a product to choose another.'}</p>
-          {proposedRows && <aside>
-            <p>Proposed quantities · Existing entries will be kept</p>
-            <ul>{stock.filter(s => proposedRows[s.id]).map(s => <li key={s.id}>
-              {s.productName} × {proposedRows[s.id].quantity}
-            </li>)}</ul>
+          {projection?.error && <p role="alert">{projection.error} Retry the preview.</p>}
+          {projection?.result && <aside aria-label="Proposed basket">
+            <h3>Proposed basket</h3>
+            <p>Projection only. No changes applied.</p>
+            <Details bill={projection.result} projected />
+            <Differences bill={projection.result} target={grossPaise(target)} />
+            {projection.result.finalPaise !== grossPaise(target) && <p>Edit this estimate to reach the target before saving.</p>}
+            {Object.values(draft).some(row => row.price || row.quantity)
+              ? <p>Only empty slots receive quantities. Your edits stay, so your totals may differ.</p>
+              : !!projection.changes.length && <p>Apply quantities first. Suggested prices require a separate action and customer agreement.</p>}
           </aside>}
           <button type="button" disabled={!stock.length || count >= 12}
             onClick={() => pending ? populate(pending) : suggest()}>
@@ -245,7 +253,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
         <button disabled={!valid || (manual && !live?.result?.eligible)}>Preview bill</button>
       </fieldset>
     </form>}
-    <p role="status">{message}</p>
+
     {options.map((option, i) => <article key={option.id}>
       <Details bill={option.bill} />
       <Differences bill={option.bill} target={grossPaise(target)} />

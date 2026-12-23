@@ -9,3 +9,5 @@
 - Staging checks the expected HTTPS origin, project configuration, Google sign-in and the owner record before mounting. The server rules authorize the owner UID. The local emulator seeds a synthetic owner only. Hosting changes never publish rules.
 - Test with the isolated demo Firestore emulator and VITE_TEST_LOCAL_FIRESTORE=yes plus VITE_TEST_STAGING_RULES=yes for the owner rules. For a verified staging target use VITE_STAGING_PROJECT_ID and npm run build -- --mode staging --outDir dist-staging. Serve only that output. Keep test data synthetic. The existing serialized payload, growing receipts and client validation remain production limitations.
 - Quantity suggestions fill empty slots only after explicit application. At 12 selected rows there is no available slot. Manual edits to selected rows and deselection remain enabled.
+
+Project pending rows against the reviewed snapshot with manualDraft without agreement. Keep projected totals separate from active inputs. Render status before controls. Reuse verified bill details for exact options.
