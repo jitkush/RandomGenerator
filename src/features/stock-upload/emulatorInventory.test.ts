@@ -104,17 +104,10 @@ it.runIf(import.meta.env.VITE_TEST_LOCAL_FIRESTORE === 'yes')('emulator transact
         master: [{ quantity: 10, lastApprovedBill: 3 }] })
       expect((await client.recent()).map(row => row.number).sort()).toEqual([2, 3])
     }
-    const priced = new TextEncoder().encode('productName,quantity,cp,extraCostPercent,profitPercent\nTea,15,80,10,25\nTea,18,100,0,10')
-    await (await reviewImport(store, priced.buffer)).apply()
-    const lines = (await second.read()).master.slice(-2).map(row => ({ ...row, quantity: 1 }))
-    expect(lines.map(row => row.pricing?.cpPaise)).toEqual([8000, 10000])
-    const custom = await reviewManual(third, 103, lines, lines.map((row, i) => ({
-      id: row.id, unitDeltaPaise: i ? -1100 : -10900, customerAgreed: true })))
-    await custom.approve()
-    expect((await custom.approve()).approvedBill).toBe(4)
-    expect((await store.read()).master.slice(-2).map(row => row.quantity)).toEqual([14, 17])
+    await expect(reviewManual(third, 104, [{ ...manual, quantity: 1 }],
+      [{ id: manual.id, customerAgreed: true, unitDeltaPaise: 99 }])).rejects.toThrow()
+    expect((await store.read()).approvedBill).toBe(3)
     await expect(reviewRestore(store)).rejects.toThrow()
-
   } finally {
     await env.cleanup()
   }

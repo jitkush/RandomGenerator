@@ -1,4 +1,3 @@
-productName,quantity,cp,extraCostPercent,profitPercent
-Tea,25,80.00,10,25
-Rice,40,50.00,5,12.5
-Tea,15,100.00,0,10
+productName,quantity,referencePrice
+Tea,20,100.00
+Rice,30,75.50

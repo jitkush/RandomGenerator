@@ -1,6 +1,6 @@
 import { recommendBills } from './candidateSearch'
 import { validateCandidate, type Candidate } from './billValidation'
-import { previewManual, type PriceChange, type SelectedLine } from './priceAdjustment'
+import { previewAdjustment, type PriceChange, type SelectedLine } from './priceAdjustment'
 import { bounded, serialize, type Inventory, type InventoryStore, type BillReceipt } from '../stock-upload/inventoryStore'
 import { checkCurrent, digest, replay, snapshot } from '../stock-upload/inventoryFlow'
 
@@ -52,7 +52,7 @@ export async function reviewBills(store: InventoryStore, target: number, budget 
     if (!allowed) throw new Error('Bill is outside the current search priority. Review again.')
     return allowed
   }))
-  return { options, suggestion: result.suggestion, master: before.master, status: result.status, version: before.version,
+  return { options, status: result.status, version: before.version,
     hasStock: before.master.some(item => item.quantity > 0) }
 }
 
@@ -63,7 +63,7 @@ export async function reviewManual(store: InventoryStore, target: number,
   const before = await store.read()
   snapshot(before)
   const check = (state: Inventory) => {
-    const result = previewManual(state.master, selected, target, agreed)
+    const result = previewAdjustment(state.master, selected, target, agreed)
     if (result.status === 'invalid') throw new Error(result.error)
     if (!result.eligible) throw new Error('Target mismatch. Actual final paise: ' + result.finalPaise)
     return result

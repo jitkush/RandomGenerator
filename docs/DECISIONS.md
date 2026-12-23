@@ -1,3 +1,11 @@
+## Active staging rollback
+
+Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.
+
+The 7ef460c owner-only staging shell, worker transport, server-backed inventory adapter, approved backup, restore protection, counter, replay and seven-day history remain active. The inventory list shows reference prices. Local-only deployment notes in the historical baseline are superseded. Earlier cost and pricing decisions remain archived in backup/pre-csv-rollback-20261223. This change includes no data migration.
+
+## Earlier records (superseded where inconsistent with the rollback)­
+
 # Decision log
 
 The [requirements](REQUIREMENTS.md) record agreed behavior. Later decisions remain open. Record the approval date, rationale and any superseded decision when a proposal is accepted.

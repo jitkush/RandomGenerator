@@ -1,3 +1,11 @@
+## Active staging rollback
+
+Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.
+
+The 7ef460c owner-only staging shell, worker transport, server-backed inventory adapter, approved backup, restore protection, counter, replay and seven-day history remain active. The inventory list shows reference prices. Local-only deployment notes in the historical baseline are superseded. Earlier cost and pricing decisions remain archived in backup/pre-csv-rollback-20261223. This change includes no data migration.
+
+## Earlier records (superseded where inconsistent with the rollback)­
+
 # Local Codex and Copilot workflow
 
 Codex is the sole writer. Preserve existing edits and inspect Git status. Review the seven project documents and AGENTS.md before implementation. Record open business questions separately from technical defaults. Use existing accounts and allowances only.
@@ -56,3 +64,4 @@ Copilot noted that quantity suggestions are disabled when 12 products are select
 5. Require complete affected-feature coverage and a full regression run on the final revision. Report limitations and obtain human release approval before committing, pushing or deploying.
 
 Use only owner-authorized commands. Codex checks the safety of Copilot's independently designed fixtures in isolation without disclosing Codex cases or outcomes. Copilot executes its own checks via the permitted npm test command and records observations separately. One correction attempt means one fix and verification cycle. Owner approval covers only the named actions, including any commit, push or deployment.
+The Product and feature changes workflow above remains mandatory. Trace CSV through merge, backup and restore, then inventory through worker, adjustment, verified approval, counter, replay and history. Authentication and persistence remain regression gates.

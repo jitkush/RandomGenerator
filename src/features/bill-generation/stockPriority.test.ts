@@ -37,7 +37,7 @@ test('regular results suppress fallback even when incomplete', () => {
 test('scarce-only exact result and both sides of the shared budget', () => {
   const stock = [item('R', 11, 11000), item('S', 12, 12001), item('H', 1, 10100)]
   const result = recommendBills(stock, 104, 0)
-  expect(result.passes.map(p => p.pass)).toEqual(['regular-single', 'regular', 'fallback-single'])
+  expect(result.passes.map(p => p.pass)).toEqual(['regular', 'fallback'])
   expect(result.recommendations[0]).toMatchObject({ lines: [{ id: 'H' }], cgstPaise: 152n,
     sgstPaise: 152n, roundOffPaise: -4n, finalPaise: 10400n })
   const limited = recommendBills(stock, 104, 0, result.visited - 1)
@@ -50,8 +50,8 @@ test('scarce-only exact result and both sides of the shared budget', () => {
 test('low units counted across IDs, including mixed and low-only bills', () => {
   const pair = [item('X', 2, 6000), item('Y', 1, 4000)]
   expect(recommendBills(pair, 103, 0).candidates[0].lines.map(l => l.quantity)).toEqual([1, 1])
-  expect(recommendBills(pair, 165, 0).passes.at(-1)?.pass).toBe('relaxed')
-  expect(recommendBills([item('A', 10)], 309, 0).candidates).toHaveLength(1)
+  expect(recommendBills(pair, 165, 0)).toMatchObject({ status: 'exhausted', candidates: [] })
+  expect(recommendBills([item('A', 10)], 309, 0).candidates).toHaveLength(0)
   expect(recommendBills([item('A', 10)], 206, 0).candidates[0].lines[0].quantity).toBe(2)
   const mixed = [item('R', 11, 6000), item('L', 10, 2000)]
   expect(recommendBills(mixed, 103, 0).candidates[0].lines.map(l => l.quantity)).toEqual([1, 2])
