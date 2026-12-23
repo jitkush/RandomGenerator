@@ -5,13 +5,15 @@ These rules describe the target application. See [progress](PROGRESS.md) for imp
 ## Inventory
 
 1. Provide one user with a mobile-friendly dashboard containing Stock, Inventory, Single bill and Bill History.
-2. Use the downloadable public/inventory-template.csv for priced stock. Show every inventory row, including zero stock, costs, rates, reference price, quantity and last approved bill.
+2. Provide public/inventory-template.csv and a complete inventory listing. Include out-of-stock products, cost inputs when known, reference price, available quantity and last approved bill. Keep separate IDs distinguishable even if names coincide.
 3. Trim leading and trailing whitespace, collapse each internal whitespace run to one space, then lowercase the entire name before comparison. Identify an entry by normalized product name, reference price in integer paise and cost basis (CP, extra cost percentage and profit percentage). Legacy unknown costs remain distinct. Add uploaded quantity to a match. Create an entry for a new key. Different prices for the same name remain separate.
 4. Never allow negative stock. Use integer paise for all monetary calculations.
 
 ### Approved CSV validation
 
 Use productName,quantity,cp,extraCostPercent,profitPercent in any order. Use positive rupee CP with up to two decimals and non-negative decimal percentages without symbols. Reject a referencePrice column alongside costs. Continue accepting the legacy productName,quantity,referencePrice header with unknown costs. Reject malformed structure. Accept only positive whole quantities and positive pre-GST prices with at most two decimal places.
+
+For new cost uploads only, apply the two-step reference rounding in ALGORITHM.md after computing CP plus expenses and markup. Preserve CP and both rates. Flag zero or unsafe output as invalid. Keep unversioned CP records on their original calculation. Never round a supplied legacy reference or silently reprice existing stock. Preserve the same identity key when final price and basis match.
 
 Report row numbers and reasons. Skip incomplete rows and allow the remaining valid rows to proceed to preview. Any nonblank invalid value blocks approval of the entire upload, even if another field is blank. Require at least one valid row and explicit approval before applying stock changes. See [rules P1–P5](DECISIONS.md).
 
@@ -35,17 +37,17 @@ Only the latest successful upload has an active rollback snapshot. It does not e
 6. Each candidate contains 1–12 distinct entries. Each quantity is a positive integer up to the available stock for that entry.
 7. Use bounded search with safe GCD and capacity checks. Seek up to five unique verified candidates, identified by product IDs and quantities independent of line order. Distinguish five found, complete enumeration and budget-limited results. Only complete enumeration with zero candidates proves no match. Return line IDs, names, quantities, reference prices and amounts, subtotal, both taxes, pre-round amount, round-off and final amount. Recommend the first two verified candidates, or fewer when unavailable.
 8. Phase 5: positive on-hand quantity descending, then never used first and older approved bill gaps first in bands 0-4, 5-9, etc., then ascending ID. Follow the five stages below, relaxing the scarce limit only after all restricted searches exhaust without results. Stop at five distinct verified exact matches, recommend first two. Share a single visit budget. Limited is incomplete. Preserve Phase 4 baseline and fixed split GST and separate round-off, exact final gross, stock and 12-line limits.
-9. Enter gross first. Blank selling prices default to reference. Allow any positive safe per-unit selling price with up to two decimals on multiple selected rows. Require explicit customer agreement for changes. Recheck 1–12 distinct products, available quantities, prices and exact natural gross at approval. Show live totals and total minus target. Never update reference prices.
+9. After entering gross, the manual basket must list every product, including zero stock. The 12-product cap applies only to selected IDs. A positive quantity selects an ID. Blank or zero removes it. Show the selected count, reject a thirteenth selection, keep other rows visible and allow deselection. Zero-stock rows cannot be selected. Accept whole quantities 1 through the full available amount inclusive. Show the reference price as an editable default. Allow clearing, replacing and typing decimals. Blank means reference. Permit any positive safe selling price with at most two decimal places on multiple selected rows. No manual markup band or scarcity ceiling. Changes invalidate consent. Require explicit customer agreement to changed prices, then verified review and separate approval. Never change stock reference prices when selling.
 10. Generate one bill at a time. Only explicit approval saves a verified bill. Atomically assign lastBillNumber + 1, deduct stock, advance the inventory version and update approved product recency. No number reservation, reuse or reset. This tool does not issue GST invoices.
 11. Require explicit approval of a verified transaction before changing stock. Preserve version and operation markers. Show only saved bills from the last 168 hours. Delete expired contents in bounded passes on subsequent online use without a minimum count. Preserve counters, product recency and duplicate protection.
 
 ## Platform
 
-12. Use React, TypeScript and Vite. Run calculations in Web Workers. Keep business logic independent of React and Firebase.
+12. Use React, TypeScript and Vite. Run bounded bill search in a Web Worker in the app. Calculate live draft totals locally. Keep business logic independent of React and Firebase.
 13. Use Firebase Authentication, Firestore and Hosting within Spark. Keep billing disabled.
 14. Support desktop browsers, Android Chrome and iOS Safari. Exclude Tally integration, AI/ML inference, paid APIs and a separate backend.
 
-See the proposed [high-level design](HLD.md) for data flow and verification boundaries.
+See [high-level design](HLD.md) for data flow and verification boundaries.
 
 ### Empty inventory
 
@@ -53,4 +55,10 @@ When there are no positive quantities, show “Inventory is empty. Upload stock 
 
 ### Current quantity policy
 
-Use the ordered stages in ALGORITHM.md. Exhaustion with zero matches is required to loosen any restriction. A limited result must be identified even if it contains verified choices. Manual quantities may use all available units across up to 12 products. Preserve explicit agreement for custom prices and exact approval. Show the taxable guide, signed subtotal difference and signed gross difference. The guide never determines eligibility.
+Preserve stock-first traversal and the five stages in ALGORITHM.md. Retain single-unit priority where feasible. Reserve search work for repeats within a stock tier and label incomplete priority checks. Never open scarce stock or remove its two-unit ceiling on incomplete evidence. A limited search cannot establish impossibility.
+
+### Editable assistance
+
+Show taxable guide, actual subtotal, signed actual minus guide, each tax leg, signed round-off, final total and signed gross difference. A nonzero guide difference never disqualifies an exact gross. On a miss or limit with stock, offer an editable basket on either side of the target. Never imply that a bounded estimate is globally closest. Suggestions must be explicitly applied, keep user edits, and never constitute approval. Separate quantity suggestions from optional selling-price changes. Revalidate stock, identity, quantities, prices and exact gross on save. Automatic suggestions may change a selling price by at most 50 paise per unit in either direction. Do not impose it on manual input.
+
+These rules describe the approved local work. See PROGRESS.md for verified and pending behavior.

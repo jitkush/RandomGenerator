@@ -50,7 +50,7 @@ Phase 2 produces parsed data and diagnostics only. Phase 3 enforces eligibility 
 
 ## Phase 6 decisions
 
-- D11. Accept only a manually supplied basket and one confirmed per-unit change of plus or minus 50 or 100 paise. Rebuild all lines from fresh stock and use D8 taxes on the sale subtotal. The two-unit limit in D10 applies across the basket. The regular-first search sequence governs automated recommendations only. No automatic fallback to adjusted prices.
+- D11 (historical, retained for previewAdjustment only). Accept only a manually supplied basket and one confirmed per-unit change of plus or minus 50 or 100 paise. Rebuild all lines from fresh stock and use D8 taxes on the sale subtotal. The two-unit limit in D10 applies across the basket. The regular-first search sequence governs automated recommendations only. No automatic fallback to adjusted prices.
 
 ## Phase 8 decisions
 
@@ -67,3 +67,10 @@ These decisions supersede earlier price-only identity and single-line adjustment
 ## Quantity priority update
 
 Prefer regular singles, then regular repeats, then mixed singles, then mixed repeats. Keep the two-unit scarce ceiling through those mixed stages. Lift it only when all earlier stages prove zero matches. Preserve the shared 100,000-step allowance. Manual selection is independent of those restrictions. Only the rounded gross is binding. This supersedes the former fixed ceiling and manual scarcity rule.
+
+## Approved local follow-up after 3788150
+
+- New CP uploads use the confirmed decimal thresholds, then the 8/9 units rule in ALGORITHM.md. Existing stock and legacy references keep their prices. No migration or deployment authorized.
+- Display all products for manual entry. Select up to 12 distinct IDs using positive quantities within available stock. The reference is the editable default. Only customer-agreed changes affect a sale.
+- Reserve work for repeats in the same tier when single-unit traversal runs short. Flag incomplete priority and preserve all scarce-stock gates. Check direct exact quantities before returning a capped miss.
+- Editable assistance can inspect both sides of the guide. Explicitly apply optional prices, independently verify totals and obtain approval. The owner approved automatic suggestions up to plus or minus 50 paise per unit. Unrestricted positive manual selling prices remain approved.

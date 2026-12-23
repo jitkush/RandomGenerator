@@ -1,5 +1,19 @@
 # Progress
 
+## Staging release approved after 3788150
+
+The 3788150 baseline uses cost CSV, reference-price search and five quantity stages. The approved scope includes versioned reference rounding, direct checks, shared budget allocation, editable assistance and full-list manual selection. The owner approved GitHub publication and staging Hosting only, including the 50-paise per-unit suggestion cap. The app must show the complete inventory while limiting selection to 12 IDs. Real device testing and production security gates remain open.
+
+## Local implementation verification from 3788150
+
+At verification time this build was local and unpublished. It includes versioned CP rounding for new imports, bounded regular-repeat recovery, a separate manual estimate with optional per-unit suggestions, editable price defaults, explicit proposal application and a 12-ID selection cap across the complete inventory. No legacy rewrite.
+
+- Typecheck, lint, default build and local staging-mode build passed. Vite reported a roughly 557 kB staging chunk before compression. No deployment.
+- Default suite passed 213 tests. The one opt-in local Firestore test passed separately on a fresh demo emulator. The real staging service was not exercised.
+- 160 synthetic requests on the regular and low fixtures, with old and new pricing. With old prices the four requested low targets had no exact match from the bounded search. Each had a customer-consent proposal verified at the exact gross. Fresh cost uploads produced 5, 5, 2 and 5 exact candidates for 3537, 10000, 4200 and 3600 respectively.
+- Local headless Chrome ran the real component and Web Worker on all four targets with both price generations. The harness used temporary profiles and memory storage, a synthetic file input for new stock, and synthetic preloaded records for old stock. Eight flows passed through explicit approval. Tests covered decimal editing, stock boundaries, selection limits, retained edits, consent, and no write at preview. Browser-generated input events are distinct from human keyboard and mobile device testing.
+- Direct access to the built-in browser was unavailable. Authenticated staging, mobile devices, production rules, durability at scale and independent disaster recovery remain unverified here. The proposed suggestion cap remains subject to release review.
+
 ## Owner-only staging update
 
 Added priced CSV template, itemized inventory, editable manual baskets with live GST and exact-target review, worker search and protected staging workspace. Legacy rows require no rewrite. Staging uses the existing owner rules, with no enrollment or production schema redesign. Earlier phase notes below are historical.
@@ -77,7 +91,7 @@ On Node 22.14.0 and npm 10.9.2, engine-strict installation with scripts disabled
 
 ## Known limitations
 
-- No inventory, CSV, bill-generation, Firebase, authentication or database implementation is included in Phase 1.
+- Phase 1 limitations describe the historical scaffold only. The staging baseline includes inventory, CSV, billing, owner authentication and storage.
 - Production transaction hardening and capacity planning remain open.
 - Vitest requires Node ^22.12.0, ^24.0.0 or >=26.0.0. Audit results reflect the registry at verification time.
 
@@ -92,6 +106,6 @@ The full audit previously reported three affected development packages (one mode
 ## Decisions requiring approval
 
 - Any phase transition.
-- Real authentication, production rules and quota limits.
+- Production authorization, rules hardening and quota readiness. Owner authentication in staging is separate.
 
 - Migration before the demo storage guard and any superseded-backup retention policy.

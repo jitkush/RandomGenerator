@@ -1,6 +1,6 @@
 import { grossPaise, subtotalGuide } from './billMath'
 import { formatPrice } from '../../domain/pricing'
-import { manualDraft, nearestSingle, type Draft } from './manualDraft'
+import { manualDraft, type Draft } from './manualDraft'
 import { workerSearch } from './workerSearch'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { InventoryStore, SavedBill } from '../stock-upload/inventoryStore'
@@ -16,15 +16,15 @@ function money(amount: bigint) {
 function Differences({ bill, target }: { bill: Candidate, target: bigint }) {
   const signed = (n: bigint) => (n > 0n ? '+' : '') + money(n)
   return <>
-    <p>Subtotal difference (actual − guide) {signed(bill.subtotalPaise - subtotalGuide(target))}</p>
-    <p>Gross difference (total − target) {signed(bill.finalPaise - target)}</p>
+    <p>Subtotal difference (actual - guide) {signed(bill.subtotalPaise - subtotalGuide(target))}</p>
+    <p>Gross difference (total - target) {signed(bill.finalPaise - target)}</p>
   </>
 }
 
 function Details({ bill }: { bill: Candidate }) {
   return <>
     <ul>{bill.lines.map(line => <li key={line.id}>
-      {line.productName} · {line.quantity} × {money(line.lineTotalPaise / BigInt(line.quantity))}
+      {line.productName} · {line.quantity} x {money(line.lineTotalPaise / BigInt(line.quantity))}
       {' = '}{money(line.lineTotalPaise)}
       {line.lineTotalPaise !== BigInt(line.referencePricePaise) * BigInt(line.quantity) &&
         <> (reference {money(BigInt(line.referencePricePaise))})</>}
@@ -50,31 +50,76 @@ export function BillPanel({ store }: { store: InventoryStore }) {
 
   const [manual, setManual] = useState(false)
   const [draft, setDraft] = useState<Draft>({})
+  const [pending, setPending] = useState<Awaited<ReturnType<typeof reviewBills>>>()
+  const [proposal, setProposal] = useState<Draft>()
   const [agreed, setAgreed] = useState(false)
   const [gross, setGross] = useState('')
   const target = Number(gross)
   const valid = /^\d+$/.test(gross) && Number.isSafeInteger(target) && target > 0
+  const selected = (id: string) => Number(draft[id]?.quantity) > 0
+  const count = stock?.filter(row => selected(row.id)).length ?? 0
   const live = manual && valid && stock ? manualDraft(stock, target, draft, agreed) : undefined
 
   function update(id: string, change: Draft[string]) {
     setAgreed(false)
     setMessage('')
-    setDraft({ ...draft, [id]: { ...draft[id], ...change } })
+    setPending(undefined)
+    setProposal(undefined)
+    setDraft(previous => ({ ...previous, [id]: { ...previous[id], ...change } }))
+  }
+
+  function quantities(result: Awaited<ReturnType<typeof reviewBills>>): Draft | undefined {
+    const lines = result.options[0]?.bill.lines
+    return lines ? Object.fromEntries(lines.map(l => [l.id, { quantity: String(l.quantity) }]))
+      : result.suggestion?.draft
+  }
+  const proposedRows = pending && quantities(pending)
+
+  function populate(result: Awaited<ReturnType<typeof reviewBills>>) {
+    const lines = result.options[0]?.bill.lines
+    const proposed = quantities(result)
+    if (!proposed) {
+      setMessage(result.hasStock ? 'No suggestion available. Enter quantities manually.' : emptyStock)
+      return
+    }
+    setPending(undefined)
+    const edited = Object.values(draft).some(row => row.price || row.quantity)
+    const merged = { ...draft }
+    let slots = 12 - count
+    for (const [id, row] of Object.entries(proposed)) {
+      if (slots > 0 && !merged[id]?.quantity) {
+        merged[id] = { ...merged[id], quantity: row.quantity }
+        slots--
+      }
+    }
+    setDraft(merged)
+    setStock(result.master)
+    setManual(true)
+    setAgreed(false)
+    const offer = !edited && !lines && result.suggestion?.adjusted
+    setProposal(offer ? proposed : undefined)
+    const prefix = result.status === 'limited' ? 'Search incomplete. ' : ''
+    setMessage(prefix + (edited ? 'Kept your edits. Check quantities and differences.' :
+      lines || result.suggestion?.exact ? 'Exact quantities suggested. Review before saving.' :
+      offer ? 'Review the suggested quantities. Optional price changes require customer agreement.' :
+      'Editable estimate only. Check the difference and edit quantities or prices.'))
   }
 
   async function suggest() {
     setBusy(true)
     setAgreed(false)
+    setProposal(undefined)
     try {
       const result = await reviewBills(store, target, undefined, import.meta.env.MODE === 'test' ? undefined : workerSearch)
-      const fresh = await store.read()
-      if (fresh.version !== result.version) throw new Error('Stale suggestion')
-      setStock(fresh.master)
-      const lines = result.options[0]?.bill.lines
-      setDraft(lines ? Object.fromEntries(lines.map(line => [line.id, { quantity: String(line.quantity) }]))
-        : result.status === 'limited' ? {} : nearestSingle(fresh.master, target))
-      setMessage(result.status === 'limited' ? 'Search incomplete. No further priority was tried.' : lines ? 'Suggested an exact match. Review quantities.' :
-        'Single-product estimate only. Check the difference before review.')
+      if (!result.hasStock) {
+        setStock(result.master)
+        setMessage(emptyStock)
+        return
+      }
+      setStock(result.master)
+      setPending(result)
+      setMessage(result.status === 'limited' ? 'Search incomplete. Check the proposed quantities.' :
+        result.options.length ? 'Exact match found. Review the proposed quantities.' : 'Review the editable estimate.')
     } catch { setMessage('Could not suggest quantities. Check stock and try again.') }
     finally { setBusy(false) }
   }
@@ -91,6 +136,15 @@ export function BillPanel({ store }: { store: InventoryStore }) {
       } else {
         const result = await reviewBills(store, target, undefined, import.meta.env.MODE === 'test' ? undefined : workerSearch)
         setOptions(result.options)
+        if (result.hasStock && !result.options.length) {
+          setPending(result)
+          setStock(result.master)
+          setManual(true)
+          setAgreed(false)
+          setMessage(result.status === 'limited' ? 'Search incomplete. An editable estimate is available.' :
+            'No exact match. An editable estimate is available.')
+          return
+        }
         setMessage(!result.hasStock ? emptyStock : result.status === 'limited' ? 'Search incomplete. Only verified matches are shown.' :
           result.options.length ? 'Review a bill before saving.' : 'No exact match.')
       }
@@ -109,6 +163,8 @@ export function BillPanel({ store }: { store: InventoryStore }) {
         if (!number) throw error
       }
       setOptions([])
+      setPending(undefined)
+      setProposal(undefined)
       setDraft({})
       setGross('')
       setAgreed(false)
@@ -126,28 +182,56 @@ export function BillPanel({ store }: { store: InventoryStore }) {
     {!options.length && <form onSubmit={preview}>
       <fieldset disabled={busy}>
         <label>Gross target (₹) <input name="target" inputMode="numeric" required value={gross}
-          onChange={e => { setGross(e.target.value); setAgreed(false); setMessage('') }} /></label>
+          onChange={e => { setGross(e.target.value); setPending(undefined); setProposal(undefined); setAgreed(false); setMessage('') }} /></label>
         {gross && !valid && <p>Enter a positive whole-rupee target.</p>}
         {valid && <label><input type="checkbox" checked={manual}
-          onChange={e => { setManual(e.target.checked); setAgreed(false); setMessage('') }} /> Manual basket</label>}
+          onChange={e => { setManual(e.target.checked); setPending(undefined); setProposal(undefined); setAgreed(false); setMessage('') }} /> Manual basket</label>}
         {manual && valid && empty && <p>{emptyStock}</p>}
         {live && stock && !empty && <>
-          <button type="button" disabled={!!Object.keys(draft).length || !stock.length} onClick={suggest}>
-            Suggest quantities</button>
-          <button type="button" onClick={() => { setDraft({}); setAgreed(false); setMessage('') }}>Clear basket</button>
-          <p>Leave selling price blank to use the reference price.</p>
+          <p aria-live="polite">{count} of 12 products selected · {stock.length} inventory rows
+            {count >= 12 && ' · Deselect a product to choose another.'}</p>
+          {proposedRows && <aside>
+            <p>Proposed quantities · Existing entries will be kept</p>
+            <ul>{stock.filter(s => proposedRows[s.id]).map(s => <li key={s.id}>
+              {s.productName} × {proposedRows[s.id].quantity}
+            </li>)}</ul>
+          </aside>}
+          <button type="button" disabled={!stock.length || count >= 12}
+            onClick={() => pending ? populate(pending) : suggest()}>
+            {pending ? 'Apply suggested quantities' : 'Suggest quantities'}</button>
+          <button type="button" onClick={() => { setPending(undefined); setProposal(undefined); setDraft({}); setAgreed(false); setMessage('') }}>Clear basket</button>
+          {proposal && <aside>
+            <p>Optional selling prices for an exact total</p>
+            <ul>{stock.filter(s => proposal[s.id]?.price).map(s => <li key={s.id}>
+              {s.productName} ₹{formatPrice(s.referencePricePaise)} → ₹{proposal[s.id].price}
+            </li>)}</ul>
+            <button type="button" onClick={() => {
+              setDraft(proposal)
+              setProposal(undefined)
+              setAgreed(false)
+              setMessage('Suggested selling prices applied to this draft only. Confirm customer agreement before review.')
+            }}>Use suggested selling prices</button>
+          </aside>}
+          <p>Choose a product or enter its quantity. Leave selling price blank to use the reference price.</p>
           <div className="manual-lines">{stock.map(row => {
             const entry = draft[row.id]
+            const active = selected(row.id)
+            const locked = !row.quantity || (!active && count >= 12)
             return <div key={row.id} className="manual-line">
-              <div><strong>{row.productName}</strong> · {row.quantity} available
+              <div><label><input type="checkbox" aria-label={'Select ' + row.productName}
+                checked={active} disabled={locked}
+                onChange={e => update(row.id, { quantity: e.target.checked ? '1' : '' })} />
+                <strong>{row.productName}</strong></label> · {row.quantity} available
                 <br />Reference ₹{formatPrice(row.referencePricePaise)}
                 {row.pricing ? <> · CP ₹{formatPrice(row.pricing.cpPaise)} · {row.pricing.extraCostPercent}% + {row.pricing.profitPercent}%</> : ' · CP unknown'}
               </div>
               <label>Quantity<input aria-label={'Quantity for ' + row.productName} inputMode="numeric"
-                disabled={!row.quantity} value={entry?.quantity ?? ''}
+                onFocus={e => e.currentTarget.select()} disabled={locked} value={entry?.quantity ?? ''}
                 onChange={e => update(row.id, { quantity: e.target.value })} /></label>
               <label>Selling ₹<input aria-label={'Selling price for ' + row.productName} inputMode="decimal"
-                disabled={!row.quantity} placeholder={formatPrice(row.referencePricePaise)} value={entry?.price ?? ''}
+                type="text" autoComplete="off" disabled={locked}
+                onFocus={e => e.currentTarget.select()}
+                placeholder="Reference" value={entry?.price ?? formatPrice(row.referencePricePaise)}
                 onChange={e => update(row.id, { price: e.target.value })} /></label>
             </div>
           })}</div>
@@ -173,7 +257,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
 
 export function BillHistory({ store }: { store: InventoryStore }) {
   const [rows, setRows] = useState<readonly SavedBill[]>([])
-  const [status, setStatus] = useState('Loading…')
+  const [status, setStatus] = useState('Loading.')
   useEffect(() => {
     let active = true
     store.recent().then(bills => {

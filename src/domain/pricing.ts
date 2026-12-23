@@ -1,4 +1,4 @@
-export type Pricing = Readonly<{ cpPaise: number, extraCostPercent: string, profitPercent: string }>
+export type Pricing = Readonly<{ rounding?: 'combined-v1', cpPaise: number, extraCostPercent: string, profitPercent: string }>
 
 export function paise(text: string) {
   if (!/^\d+(\.\d{1,2})?$/.test(text)) return NaN
@@ -23,6 +23,14 @@ function increase(amount: bigint, rate: string) {
   return amount + (amount * BigInt(whole) + carry + 50n) / 100n
 }
 
+// New cost imports only. Existing unversioned cost records stay at raw paise.
+export function roundedReference(raw: bigint) {
+  const fraction = raw % 100n
+  const decimal = raw - fraction + (fraction <= 40n ? 0n : fraction < 70n ? 50n : 100n)
+  const result = decimal % 1000n >= 800n ? decimal - decimal % 1000n + 1000n : decimal
+  return raw > 0n && result > 0n && result <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(result) : NaN
+}
+
 export function referencePrice(p: Pricing) {
   if (!Number.isSafeInteger(p.cpPaise) || p.cpPaise <= 0 ||
       typeof p.extraCostPercent !== 'string' || typeof p.profitPercent !== 'string' ||
@@ -30,6 +38,7 @@ export function referencePrice(p: Pricing) {
   // Even a one-paisa basis would overflow with 19 significant whole digits.
   if ([p.extraCostPercent, p.profitPercent].some(rate => rate.split('.')[0].length > 18)) return NaN
   const result = increase(increase(BigInt(p.cpPaise), p.extraCostPercent), p.profitPercent)
+  if (p.rounding !== undefined) return p.rounding === 'combined-v1' ? roundedReference(result) : NaN
   return result <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(result) : NaN
 }
 

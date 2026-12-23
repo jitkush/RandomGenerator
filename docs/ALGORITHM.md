@@ -14,7 +14,7 @@ Depth-first search chooses increasing product indices, descending positive quant
 
 ## Limits
 
-The default budget is 100,000 steps. Each considered product and each attempted quantity costs one step. Snapshot validation, sorting, suffix preparation and verification of at most five candidates are outside the counter. Search depth is capped at 12. A budget is a work limit, not a latency guarantee.
+The automatic budget defaults to 100,000 visits. Count each candidate product and attempted quantity in depth-first search, and one visit per direct product check. Validation, indexing, suffix preparation, sorting, manual assistance and verification have separate costs. Search depth is at most 12.
 
 - filled — five unique verified matches found. Stop early.
 - exhausted — all possibilities resolved. Zero matches proves absence for this snapshot at reference prices.
@@ -26,7 +26,7 @@ No approximate bills are returned. Search uses reference prices only. The stagin
 
 Use recommendBills(stock, rupees, latestApprovedBill, budget) in candidateSearch.ts. Pass a nonnegative safe integer sequence. Reject future or invalid lastApprovedBill values. Only approvals advance this sequence. stockPriority.ts sorts by descending snapshot quantity. For ties, null comes first, then descending floor((latestApprovedBill - lastApprovedBill) / 5), then ascending ID.
 
-Try the following stages in order. Stop as soon as a stage returns a match or reports a limit. Never fill unused result slots from lower stages.
+Prefer stages in this order. Stop on verified matches even when fewer than five are found. Never use a lower stock tier to fill spare slots.
 
 1. Regular products only (11+ available), one unit per distinct product.
 2. Regular products only, up to stock.
@@ -38,12 +38,18 @@ Keep 1–12 distinct IDs. Single-unit stages can skip a target above the sum of 
 
 All stages use the baseline depth-first engine. For priority traversal, take the minimum and maximum qualifying subtotals as a single inclusive interval. Monotone totals ensure every subtotal between them qualifies. A remainder measured from the upper bound can reach the interval only if its residue modulo the suffix GCD fits within the interval width. After finding a match, small extra lines can still qualify. After accepting any qualifying basket, check the minimum unit price of each remaining suffix before spending a visit. Stop when that minimum exceeds the unused pre-tax allowance. Equality can fit, even if the next item itself is too expensive. This applies to baseline, regular and fallback search and preserves traversal order.
 
-Share one step budget across all stages. The passes array records pass name, available budget, visited steps and termination. Overall visited sums the passes and status describes the last pass. Stop at five distinct verified candidates. Return their first two in recommendations, or fewer if necessary. This order reflects traversal and makes no global optimality claim.
+Local change under verification: share the visit budget. When at least 1,000 visits remain, allocate half to the single-unit stage. If it is limited without a match, try repeats only in the same stock tier, retain the incomplete status and never unlock the next tier. In a repeat stage reserve up to one visit per product, at most a quarter of the available budget, for direct exact checks if traversal is limited and empty. Divide the high eligible subtotal by unit price, cap at allowed stock, and independently verify the natural gross. Report each pass and sum its visits. The overall status stays limited when higher-priority work was cut short. Never relax scarcity on a cutoff. Stop at five and display up to two.
 
 ## Product pricing and manual review
 
 Compute actual CP by adding the per-row extra cost percentage to CP, then apply profit as a markup on that rounded cost. Round half up to integer paise at each step. Multiply decimal digits from the right and propagate carry so no floating-point conversion or large power of ten is needed. Canonicalize equivalent decimal rates, keeping distinct inputs that yield equal prices. The 80.00, 10, 25 and 100.00, 0, 10 samples both yield 110.00.
 
-Use the first verified exact recommendation for optional quantity prefill. Otherwise compare the stock-bounded floor and next integer quantities around the inverse-tax target for each single product. This limited estimate never grants approval. Manual selection permits any whole quantity from one through the available quantity without automatic priority restrictions. For manual selection multiply each chosen unit price by quantity in bigint and apply the same tax and round-off as search. Check the original stock identity and approved quantities again on save. Changes require fresh consent. No reference price or cost changes.
+For new CP imports mark pricing.rounding as combined-v1. Take fractional paise within the rupee. 00 through 40 go down, 41 through 69 become 50, and 70 through 99 carry one rupee. Then if the resulting whole-rupee units digit is 8 or 9, round the full value up to the next ten, including any half rupee. Examples in rupees: 127.69 becomes 127.50, 127.70 becomes 130, 128.50 becomes 130, 578.34 becomes 580, 690.06 becomes 690, and 801.78 becomes 802. Block zero and unsafe prices. Earlier CP rows without this marker retain paise pricing. Explicit legacy reference prices pass through.
+
+Manual assistance is independent of automatic eligibility. Suggest the first verified reference basket if available. Otherwise compare stock-bounded quantities below and above the guide for single products, pairs and longer prefixes in stock-priority order. Keep the best observed alternatives. Bound this work separately from exact traversal. Prefer an exact manual option, then a feasible editable price proposal, then an estimate with signed differences.
+
+For fixed quantities q and subtotal S, enumerate the complete qualifying subtotal interval. Keep a desired subtotal T only if gcd(q) divides T minus S. Solve sum(q times signed per-unit adjustment) = T minus S with bounded integer search, suffix divisibility and price bounds. Divisibility alone cannot guarantee feasible positive prices. Minimize maximum absolute unit change, then total absolute changes, then number of changes. The approved suggestion limit is plus or minus 50 paise per unit with a solver guard. On exhaustion or infeasibility retain editable quantities. Never assume consent or alter reference prices. Verify the chosen selling prices independently against exact GST and fresh stock.
 
 The target taxable guide in paise is (grossPaise × 100 + 51) div 103. Show actual taxable subtotal minus this guide, and rounded final gross minus target. Only the gross difference must be zero. For ₹271 the guide is ₹263.11. Two ₹131.44 units give ₹262.88 taxable, −₹0.23 versus guide, ₹3.94 each tax and +₹0.24 round-off.
+
+Each basket has a guard of 120,000 attempted price deltas across feasibility and optimization. A cutoff can leave a feasible result without proof of optimality or return no suggestion. Absence of a suggestion does not establish impossibility. Preserve manual editing, explicit agreement and fresh approval checks in either case.

@@ -52,7 +52,7 @@ export async function reviewBills(store: InventoryStore, target: number, budget 
     if (!allowed) throw new Error('Bill is outside the current search priority. Review again.')
     return allowed
   }))
-  return { options, status: result.status, version: before.version,
+  return { options, suggestion: result.suggestion, master: before.master, status: result.status, version: before.version,
     hasStock: before.master.some(item => item.quantity > 0) }
 }
 

@@ -1,3 +1,4 @@
+import { referencePrice } from '../../domain/pricing'
 import { webcrypto } from 'node:crypto'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -16,8 +17,11 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 it('rounds both markups separately and preserves decimal rates', () => {
   const csv = parseInventoryCsv(header + 'A,1,0.01,50,50\nB,1,10.01,10,10\nC,1,50,5,12.500\nD,1,1,0,1500')
-  expect(csv.rows.map(r => r.referencePricePaise)).toEqual([3, 1211, 5906, 1600])
-  expect(csv.rows[2].pricing?.profitPercent).toBe('12.5')
+  expect(csv.eligibleForApproval).toBe(false)
+  expect(csv.rows.map(r => r.referencePricePaise)).toEqual([1200, 6000, 1600])
+  expect(csv.rows.map(r => referencePrice({ ...r.pricing!, rounding: undefined }))).toEqual([1211, 5906, 1600])
+  expect(referencePrice({ cpPaise: 1, extraCostPercent: '50', profitPercent: '50' })).toBe(3)
+  expect(csv.rows[1].pricing?.profitPercent).toBe('12.5')
 })
 
 it.each(['0,0,0','2.001,0,0','1,-1,0','1,0,NaN','1,1%,0','1,1,1e3','90071992547409.91,1,0'])(
@@ -118,9 +122,10 @@ it('uploads, views inventory, edits multiple prices and saves after fresh consen
 it('keeps exact precision for long fractions, safe totals and canonical rates', () => {
   const long = '9'.repeat(5000)
   const plan = parseInventoryCsv(header + 'A,1,0.01,49.' + long + ',0')
-  expect(plan.rows[0].referencePricePaise).toBe(1)
+  expect(plan.eligibleForApproval).toBe(false)
+  expect(referencePrice({ cpPaise: 1, extraCostPercent: '49.' + long, profitPercent: '0' })).toBe(1)
   expect(parseInventoryCsv(header + 'X,1,10,' + long + ',0').eligibleForApproval).toBe(false)
-  expect(parseInventoryCsv(header + 'A,1,0.01,50.000,00').rows[0].pricing?.extraCostPercent).toBe('50')
+  expect(parseInventoryCsv(header + 'A,1,1,50.000,00').rows[0].pricing?.extraCostPercent).toBe('50')
 })
 
 it('rejects a partial cost header even when a legacy reference is supplied', () => {

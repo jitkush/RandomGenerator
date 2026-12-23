@@ -1,6 +1,6 @@
 # Local Codex and Copilot workflow
 
-Codex owns edits and runs verification. Copilot reviews supplied evidence without project tools. Keep one writer throughout. Check Git status and record existing changes before editing. Inspect both CLIs with --help when versions change.
+Codex is the sole writer. Preserve existing edits and inspect Git status. Review the seven project documents and AGENTS.md before implementation. Record open business questions separately from technical defaults. Use existing accounts and allowances only.
 
 From the project root in Windows PowerShell, check `codex.cmd login status`. Use Copilot's first bounded review to verify its saved login. If needed, pause for browser authorization with `copilot.cmd login --web-flow`. Use existing accounts only.
 
@@ -23,7 +23,11 @@ $reply
 
 The allowlist names no real tool. Pass context directly because piped input alongside -p was missed in testing. Capture stdout as data only. Never evaluate it. Verify the reply against local files. For implementation review, replace the context with the approved diff, relevant lock entries, tests and direct command results. Ask for compatibility and scope findings. Check findings locally, make at most two automatic corrections and resubmit the evidence after each. Record the outcome in the phase log.
 
-Run `./scripts/notify.ps1 -Event Approval -Detail 'Phase 2 needs approval'` from the interactive Windows desktop. Use Blocker, Quota or Completed for the other events. The coordinator calls the script at each event. It displays a timed local popup. Stop for ambiguity, missing permissions, spending, unresolved findings or a phase boundary. On quota exhaustion stop unless safe reassignment stays within approval.
+For current work report milestones in the active conversation. Historical desktop notifications are optional and require the approved workflow.
+
+### Independent verification for local billing changes
+
+Codex and Copilot design separate fixtures before sharing results. Codex reviews any supplied code and prepares a disposable copy. Copilot may run only the narrowly permitted exact npm test command there, without editing access. Record actual execution and exit code. Exchange findings, test counterexamples and allow at most two correction rounds. Check full-list selection, quantity boundaries, typed prices, consent, suggestion application, old and new CSV stock, exact totals, retry and stock conservation. Distinguish simulated clicks, real browsers, emulator behavior and hosted evidence. No live data, secrets, publishing or deployment during local review.
 
 ### Handoffs on 2026-12-17
 
@@ -36,3 +40,19 @@ Run `./scripts/notify.ps1 -Event Approval -Detail 'Phase 2 needs approval'` from
 Codex worked in an isolated copy and retained the original checkout. Copilot independently proposed pricing, stock and retry scenarios, then ran the suite with only npm test permission. The first run passed 188 tests. An unchecked-consent concern was contradicted by the UI regression. A decimal resource concern led to bounded carry arithmetic. Recheck the owner-only build and emulator before publishing.
 
 The owner-only follow-up ran 189 tests through Copilot with exit code zero. A question about partial cost headers led to a separate regression covering each cost column combined with legacy referencePrice. Chrome checks used an isolated synthetic session at narrow and desktop widths. No real account was used for functional tests.
+
+### Latest local billing review
+
+Codex and Copilot worked from separate cases. Copilot generated independent cases and corrected unit errors before execution. Its isolated npm test run passed ten cases with exit 0. It then reviewed the local specification and implementation and requested explicit quantity application even on an exact match. Codex separated proposal from application, added a regression and verified the worker and UI locally. Copilot confirmed the change and ran the ten independent cases plus eight local checks, 18 passing, exit 0. These counts overlap.
+
+Copilot noted that quantity suggestions are disabled when 12 products are selected. This control only fills empty slots and never overwrites selected quantities. At capacity the user may still edit a selected quantity or selling price directly, or deselect one product before adding another. Replacing an entire edited basket is outside the current scope. No Git publication or cloud actions were performed.
+
+## Product and feature changes
+
+1. Update affected specifications first. Resolve business uncertainties with the owner and record decisions, acceptance criteria and unchanged guarantees before implementation.
+2. Check scripts and modules against those criteria. Map each changed phase to its dependencies and dependents. Follow affected links in both directions recursively, marking visited phases to avoid cycles. Record the affected set and reasons for exclusions.
+3. For each affected phase, Codex and Copilot independently inspect dependencies, design cases and execute them before exchanging findings. Use isolated synthetic fixtures, expected and observed outcomes and command exit codes. Codex alone writes files and inspects runnable proposals. Restrict Copilot to approved checks. Use existing allowances only, with no paid services.
+4. Compare results and exercise the actual user flow across phase boundaries, including failures and retries. After each correction rebuild the affected set with a fresh visited set and repeat the checks through every affected feature. Stop and escalate unresolved issues after two automated correction attempts or if independent verification is blocked.
+5. Require complete affected-feature coverage and a full regression run on the final revision. Report limitations and obtain human release approval before committing, pushing or deploying.
+
+Use only owner-authorized commands. Codex checks the safety of Copilot's independently designed fixtures in isolation without disclosing Codex cases or outcomes. Copilot executes its own checks via the permitted npm test command and records observations separately. One correction attempt means one fix and verification cycle. Owner approval covers only the named actions, including any commit, push or deployment.

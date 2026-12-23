@@ -1,3 +1,4 @@
+import { referencePrice } from '../../domain/pricing'
 import { expect, it } from 'vitest'
 import { MemoryInventory } from '../stock-upload/inventoryStore'
 import { reviewImport, reviewRestore } from '../stock-upload/inventoryFlow'
@@ -22,7 +23,9 @@ Long Pearl Necklace,29,405.00,6,24
 Metalwork Bangle Set,36,440.00,6,24
 Designer Jewellery Set,50,525.00,6,24
 Festive Necklace Set,45,610.00,6,24`
-const sample = parseInventoryCsv(csv).rows.map((row, i) => ({ ...row, id: String(i), lastApprovedBill: null }))
+const sample = parseInventoryCsv(csv).rows.map((row, i) => ({ ...row, id: String(i), lastApprovedBill: null,
+    pricing: { ...row.pricing!, rounding: undefined },
+    referencePricePaise: referencePrice({ ...row.pricing!, rounding: undefined }) }))
 const item = (id: string, quantity: number, referencePricePaise: number) => ({
   id, normalizedName: id, productName: id, quantity, referencePricePaise, lastApprovedBill: null,
 })

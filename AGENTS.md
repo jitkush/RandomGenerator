@@ -12,3 +12,7 @@
 - Write and execute tests for each implemented business rule.
 - Never claim a test passed unless it was actually executed.
 - Report unresolved limitations and any changes to previously approved decisions.
+
+## Change workflow
+
+For each product or feature addition or improvement, follow docs/COLLABORATION.md, Product and feature changes. Update docs first, resolve questions, check scripts, and recursively cover affected dependencies and dependents with a visited set. Codex and Copilot each design and execute independent cases per phase before sharing results. Verify inter-phase flows and repeat coverage after fixes, then run full regression. Codex alone writes. Stop after two automated correction attempts and escalate unresolved issues. Use no paid services and require human release approval.

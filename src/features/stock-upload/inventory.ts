@@ -125,9 +125,9 @@ export function parseInventoryCsv(input: string): ImportResult {
       check('extraCostPercent', extra, extraCostPercent !== undefined, 'Expected a non-negative percentage')
       check('profitPercent', profit, profitPercent !== undefined, 'Expected a non-negative percentage')
       if (extraCostPercent !== undefined && profitPercent !== undefined && Number.isSafeInteger(cpPaise) && cpPaise > 0) {
-        pricing = { cpPaise, extraCostPercent, profitPercent }
+        pricing = { rounding: 'combined-v1', cpPaise, extraCostPercent, profitPercent }
         referencePricePaise = referencePrice(pricing)
-        check('referencePrice', price, Number.isSafeInteger(referencePricePaise), 'Calculated price exceeds safe paise range')
+        check('referencePrice', price, Number.isSafeInteger(referencePricePaise), 'Calculated price rounds to zero or exceeds safe paise range')
       }
     } else check('referencePrice', price, Number.isSafeInteger(referencePricePaise) && referencePricePaise > 0,
       'Expected a positive price with up to two decimals within the safe paise range')

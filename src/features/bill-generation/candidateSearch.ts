@@ -1,3 +1,4 @@
+import { editableBasket } from './editableBasket'
 import { prioritizeStock, lowStockLimit, lowUnitLimit } from './stockPriority'
 import { billTotals, grossPaise, matchingSubtotals } from './billMath'
 import { indexStock, validateCandidate, type BillLine, type Candidate } from './billValidation'
@@ -46,14 +47,41 @@ export function recommendBills(stock: readonly StockItem[], rupees: number, late
   }
   const passes = []
   let visited = 0
+  let partialSingles = false
   for (const stage of stages) {
     const remaining = budget - visited
-    const result = search(stock, stage.pool, rupees, target, remaining, stage)
-    passes.push({ pass: stage.pass, budget: remaining, visited: result.visited, status: result.status })
+    // Reserve work for repeats within this stock tier. A cutoff never opens
+    // scarce stock or lifts the two-unit limit.
+    const allowance = stage.single && remaining >= 1000 ? Math.floor(remaining / 2) : remaining
+    const reserve = !stage.single && allowance >= 1000 ? Math.min(stage.pool.length, Math.floor(allowance / 4)) : 0
+    const result = search(stock, stage.pool, rupees, target, allowance - reserve, stage)
+    if (reserve && result.status === 'limited' && !result.candidates.length) {
+      const high = matchingSubtotals(target).reduce((a, b) => a > b ? a : b)
+      for (const item of stage.pool.slice(0, reserve)) {
+        result.visited++
+        const price = BigInt(item.referencePricePaise)
+        const cap = stage.limitedLow && item.quantity <= lowStockLimit ? lowUnitLimit : item.quantity
+        const units = BigInt(Math.min(item.quantity, cap))
+        const q = high / price < units ? high / price : units
+        if (q === 0n || billTotals(price * q).finalPaise !== target) continue
+        const line = { id: item.id, productName: item.productName, quantity: Number(q),
+          referencePricePaise: item.referencePricePaise, lineTotalPaise: price * q }
+        const candidate = { lines: [line], ...billTotals(line.lineTotalPaise) }
+        if (!validateCandidate(stock, rupees, candidate)) throw new Error('Invalid direct match')
+        result.candidates.push(candidate)
+        if (result.candidates.length === 5) break
+      }
+    }
+    passes.push({ pass: stage.pass, budget: allowance, visited: result.visited, status: result.status })
     visited += result.visited
-    // Never loosen a restriction on a partial search or to fill unused slots.
-    if (result.status !== 'exhausted' || result.candidates.length || stage === stages.at(-1)) {
-      return { ...result, budget, passes, visited, recommendations: result.candidates.slice(0, 2) }
+    if (stage.single && result.status === 'limited' && !result.candidates.length && visited < budget) {
+      partialSingles = true
+      continue
+    }
+    if (partialSingles || result.status !== 'exhausted' || result.candidates.length || stage === stages.at(-1)) {
+      return { ...result, status: partialSingles ? 'limited' as const : result.status,
+        budget, passes, visited, suggestion: result.candidates.length || !budget ? undefined : editableBasket(items, rupees),
+        recommendations: result.candidates.slice(0, 2) }
     }
   }
   throw new Error('Missing search stage')
