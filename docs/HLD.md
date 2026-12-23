@@ -1,3 +1,7 @@
+# Architecture Boundaries
+
+Preserve persistence, approval, restore, and history behavior. Keep the existing field mapping for `normalizedName`, `productName`, `id`, `quantity`, `lastApprovedBill`, and `referencePricePaise`. Do not change bill-generation directories or policies.
+
 ## Active staging rollback
 
 Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.

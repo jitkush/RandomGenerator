@@ -1,10 +1,12 @@
-## Active staging rollback
+# Active collaboration contract
 
-Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.
+This contract expressly supersedes any conflicting instructions in `AGENTS.md` and the historical records below, including “Codex is the sole writer.” Maintain exactly one writer at a time: Dot owns planning, Codex owns application implementation, and Copilot owns tests, CI, Git, and documentation. Do not overlap writes; hand off clearly before another owner edits. Each owner stays within their assigned scope unless the contract is explicitly revised.
 
-The 7ef460c owner-only staging shell, worker transport, server-backed inventory adapter, approved backup, restore protection, counter, replay and seven-day history remain active. The inventory list shows reference prices. Local-only deployment notes in the historical baseline are superseded. Earlier cost and pricing decisions remain archived in backup/pre-csv-rollback-20261223. This change includes no data migration.
+The active stock data contract is in [REQUIREMENTS.md](REQUIREMENTS.md). Preserve its pricing, identity, validation, preview, approval, persistence, restore, and history guarantees. Do not edit the bill-generation directory as part of stock-upload work. Do not make policy changes through implementation or documentation edits. Keep changes scoped, verify the affected behavior, and report blockers rather than weakening tests or guarantees.
 
-## Earlier records (superseded where inconsistent with the rollback)­
+## Historical rollback record (superseded)
+
+The instructions and workflow below are retained as historical context only. They are not active ownership or stock/pricing rules; the active contracts above take precedence.­
 
 # Local Codex and Copilot workflow
 

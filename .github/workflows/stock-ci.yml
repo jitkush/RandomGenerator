@@ -1,0 +1,74 @@
+name: Stock CI
+
+on:
+  pull_request:
+    branches:
+      - staging
+  push:
+    branches:
+      - staging
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: VITE_STAGING_PROJECT_ID=invopt-6b24c6-staging npx --no-install vite build --mode staging --outDir dist-staging
+
+  emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: npm ci
+      - name: Run local Firestore emulator test
+        env:
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true'
+        run: |
+          cp firestore.demo.rules "$RUNNER_TEMP/firestore.demo.rules"
+          cat > "$RUNNER_TEMP/firebase.json" <<EOF
+          {
+            "firestore": {
+              "rules": "firestore.demo.rules"
+            },
+            "emulators": {
+              "firestore": {
+                "host": "127.0.0.1",
+                "port": 8787
+              },
+              "ui": {
+                "enabled": false
+              }
+            }
+          }
+          EOF
+          npx --yes firebase-tools@14.12.1 emulators:exec \
+            --project demo-inventory-local \
+            --only firestore \
+            --config "$RUNNER_TEMP/firebase.json" \
+            "VITE_TEST_LOCAL_FIRESTORE=yes npm test -- emulatorInventory.test.ts"

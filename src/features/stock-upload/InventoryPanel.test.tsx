@@ -39,6 +39,7 @@ it('only explicit approval appears in bill history', async () => {
   const store = new MemoryInventory()
   const page = render(<InventoryPanel store={store} />)
   await click('Preview sample CSV')
+  await screen.findByText('Review stock changes')
   await click('Back up and apply')
   await screen.findByText('Sample inventory applied.')
   page.rerender(<BillPanel store={store} />)
@@ -58,34 +59,73 @@ it('only explicit approval appears in bill history', async () => {
 async function selectCsv(rows: string) {
   const input = screen.getByLabelText(/Preview a synthetic CSV/)
   await waitFor(() => expect(input).toBeEnabled())
-  const data = new TextEncoder().encode('productName,quantity,referencePrice\n' + rows)
+  const data = new TextEncoder().encode('productName,quantity,cp,extraCostPercent,profitPercent\n' + rows)
   const file = new File([data], 'inventory.csv', { type: 'text/csv' })
   // jsdom does not implement File.arrayBuffer().
   Object.defineProperty(file, 'arrayBuffer', { value: async () => data.buffer })
   fireEvent.change(input, { target: { files: [file] } })
 }
 
-it('shows only the first missing field per physical row and applies valid rows', async () => {
+it('shows parsed accepted rows in source order and applies valid rows only after consent', async () => {
   const store = new MemoryInventory()
   render(<InventoryPanel store={store} />)
-  await selectCsv('Tea,3,20\n\nRice,,\n,2,')
+  await selectCsv('Tea?,3,20,0,0\n\nCoffee,1,3,0,0\nRice,,2,,\n,2,1,,')
   await screen.findByText('Review stock changes')
+  const table = screen.getByRole('table', { name: 'Parsed CSV' })
+  expect(table.textContent).toContain('Product Name')
+  expect(table.textContent).toContain('CP')
+  expect(table.textContent).toContain('Extra Cost %')
+  expect(table.textContent).toContain('Profit %')
+  expect(table.textContent).toContain('Reference Price')
+  expect(table.textContent).toContain('Quantity')
+  expect(table.textContent!.indexOf('Tea?')).toBeLessThan(table.textContent!.indexOf('Coffee'))
   expect(screen.getAllByText(/Invalid record/).map(node => node.textContent)).toEqual([
-    'Invalid record (row 4): quantity - Missing value (skipped)',
-    'Invalid record (row 5): productName - Missing value (skipped)',
+    'Invalid record (row 5): quantity - Missing value (skipped)',
+    'Invalid record (row 6): productName - Missing value (skipped)',
   ])
   expect((await store.read()).version).toBe(0)
   await click('Back up and apply')
   await screen.findByText('Sample inventory applied.')
-  expect((await store.read()).master).toMatchObject([{ productName: 'Tea', quantity: 3 }])
+  expect((await store.read()).master).toMatchObject([
+    {
+      productName: 'Tea?', normalizedName: 'tea?', quantity: 3,
+      referencePricePaise: 2000, pricing: { cpPaise: 2000, extraCostPercent: '0', profitPercent: '0' },
+    },
+    {
+      productName: 'Coffee', normalizedName: 'coffee', quantity: 1,
+      referencePricePaise: 300, pricing: { cpPaise: 300, extraCostPercent: '0', profitPercent: '0' },
+    },
+  ])
 })
 
 it('blocks approval even when a missing field precedes a blocking value on the same row', async () => {
   const store = new MemoryInventory()
   render(<InventoryPanel store={store} />)
-  await selectCsv('Tea,3,20\n,-2,7')
+  await selectCsv('Tea,3,20,0,0\n,-2,7,0,0')
   const message = await screen.findByText(/CSV is not eligible for approval/)
   expect(message.textContent).toBe('CSV is not eligible for approval. Invalid record (row 3): productName - Missing value')
   expect(screen.queryByRole('button', { name: 'Back up and apply' })).not.toBeInTheDocument()
   expect(await store.read()).toMatchObject({ version: 0, master: [], history: [] })
+})
+
+it('persists approved pricing and reference-price mappings through a fresh panel view', async () => {
+  const store = new MemoryInventory()
+  const page = render(<InventoryPanel store={store} />)
+  await selectCsv('Tea,2,100,6,24')
+  await screen.findByRole('table', { name: 'Parsed CSV' })
+  await screen.findByText('Review stock changes')
+  expect((await store.read()).master).toEqual([])
+  await click('Back up and apply')
+  await screen.findByText('Sample inventory applied.')
+  expect((await store.read()).master).toMatchObject([{
+    productName: 'Tea', normalizedName: 'tea', quantity: 2,
+    referencePricePaise: 13144, pricing: {
+      cpPaise: 10000, extraCostPercent: '6', profitPercent: '24',
+    },
+  }])
+  page.rerender(<InventoryPanel store={store} />)
+  await screen.findByText('Inventory version 1')
+  expect((await store.read()).master[0]).toMatchObject({
+    referencePricePaise: 13144, pricing: { cpPaise: 10000 },
+  })
 })
