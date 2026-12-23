@@ -1,3 +1,7 @@
+# Identity and Metadata Decisions
+
+Identity is exactly `normalizedName + referencePricePaise + cpPaise`; percentages are metadata, not identity. Merge matching keys even when rates differ, retaining existing metadata or, for new keys, the first accepted row. Different CP values remain separate. Missing legacy basis remains separate and usable.
+
 ## Active staging rollback
 
 Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.

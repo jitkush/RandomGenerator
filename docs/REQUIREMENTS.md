@@ -1,10 +1,26 @@
-## Active staging rollback
+# Active stock data contract
+
+Accept exactly the five required CSV headers `productName`, `quantity`, `cp`, `extraCostPercent`, and `profitPercent`, in any order. Reject a supplied `referencePrice` header and the deprecated three-column format. CP is a positive rupee amount with at most two decimal places. Extra cost and profit are nonnegative exact percentages represented in stored `pricing` as canonical decimal strings; `pricing.cpPaise` is a positive integer number of paise, not a string.
+
+Quantity must be a positive safe integer. Skip incomplete rows with diagnostics, but any nonblank invalid value blocks approval of the entire upload. Require at least one accepted row and explicit user consent before applying changes.
+
+Calculate reference price by applying extra cost, then profit markup, rounding half up to paise after each step before applying the next. For example, CP ₹100 with 6% extra cost and 24% profit produces 13,144 paise.
+
+Identify stock by normalized product name, reference price in paise, and CP in paise only. Percentage rates are metadata, not identity. Merge matching rows even when their rates differ, retaining existing metadata on a match and the first accepted row's metadata for a new key. Different CP values remain separate. Legacy entries without a usable CP basis remain usable and separate from priced entries. Preserve `normalizedName`, `productName`, `id`, `quantity`, `lastApprovedBill`, and `referencePricePaise` mappings.
+
+Decode CSV as strict UTF-8, allowing a BOM, quoted fields, and Unicode. Reject replacement-character or control-character corruption while preserving legitimate question marks. Diagnostics use physical source row numbers, including blank lines and multiline quoted fields. Preview accepted physical rows in order with the bordered columns Product Name, CP, Extra Cost %, Profit %, Reference Price, and Quantity. The table has accessible name `Parsed CSV`.
+
+Preview remains read-only. Require explicit consent before applying stock changes. Keep persistence, approval, backup, restore, history, and retry protections. The upload parser API is `parseInventoryCsv(input)`; each accepted row includes pricing with integer `cpPaise` and canonical decimal string rates. The preview includes those parsed rows. Inventory calculations and the corresponding engine calculations must agree exactly.
+
+## Historical rollback record (superseded)
+
+The following staging rollback instructions are retained as history only; they are not the active stock or pricing contract. Earlier cost and pricing decisions remain archived in `backup/pre-csv-rollback-20261223`. This change includes no data migration.
 
 Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.
 
-The 7ef460c owner-only staging shell, worker transport, server-backed inventory adapter, approved backup, restore protection, counter, replay and seven-day history remain active. The inventory list shows reference prices. Local-only deployment notes in the historical baseline are superseded. Earlier cost and pricing decisions remain archived in backup/pre-csv-rollback-20261223. This change includes no data migration.
+The 7ef460c owner-only staging shell, worker transport, server-backed inventory adapter, approved backup, restore protection, counter, replay and seven-day history remain active. The inventory list shows reference prices. Local-only deployment notes in the historical baseline are superseded.
 
-## Baseline specification and historical context
+## Historical baseline specification
 
 # Inventory Optimizer requirements
 
@@ -54,3 +70,9 @@ Only the latest successful upload has an active rollback snapshot. It does not e
 14. Support desktop browsers, Android Chrome and iOS Safari. Exclude Tally integration, AI/ML inference, paid APIs and a separate backend.
 
 See the proposed [high-level design](HLD.md) for data flow and verification boundaries.
+# Stock upload pricing calculations
+
+Round monetary values to the nearest paise using half-up rounding after each
+pricing stage, before applying the next stage. For example, a 0.03 base price
+with a 50% increase becomes 0.05; applying a further 100% increase to that
+rounded amount gives 0.10.

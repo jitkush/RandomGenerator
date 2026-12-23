@@ -30,7 +30,8 @@ it.runIf(import.meta.env.VITE_TEST_LOCAL_FIRESTORE === 'yes')('emulator transact
     await expect(runTransaction(db, async tx => { tx.set(doc(db, 'state/master'), {}) }))
       .rejects.toMatchObject({ code: 'permission-denied' })
   }
-  const bytes = (n: number) => new TextEncoder().encode('productName,quantity,referencePrice\nTea,' + n + ',100').buffer
+  const bytes = (n: number) => new TextEncoder().encode(
+    'productName,quantity,cp,extraCostPercent,profitPercent\nTea,' + n + ',100,0,0').buffer
   const uploadA = await reviewImport(store, bytes(12))
   const uploadB = await reviewImport(second, bytes(12))
   const uploads = await Promise.allSettled([uploadA.apply(), uploadB.apply()])
