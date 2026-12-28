@@ -1,6 +1,14 @@
 rules_version = '2';
 service cloud.firestore {match /databases/{d}/documents {
-function enrolled(){let ids=get(/databases/$(d)/documents/access/owner).data.ids;return request.auth!=null && request.auth.token.email_verified && request.auth.token.firebase.sign_in_provider=="google.com" && ids.size()==3 && ids.toSet().size()==3 && request.auth.uid in ids;}function master(){return getAfter(/databases/$(d)/documents/inventory/master).data;}
+function enrolled(){
+ let owner=get(/databases/$(d)/documents/access/owner).data;
+ return request.auth!=null && request.auth.token.email_verified==true
+    && request.auth.token.firebase.sign_in_provider=='google.com'
+    && (owner.keys().hasOnly(['uid']) ? owner.uid==request.auth.uid :
+       owner.keys().hasOnly(['ids']) && owner.ids is list && owner.ids.size()==3
+       && owner.ids.toSet().size()==3 && request.auth.uid in owner.ids);
+}
+function master(){return getAfter(/databases/$(d)/documents/inventory/master).data;}
 function part(b,i){return b.ids.size()>i?b.qty[b.ids[i]]*b.price[b.ids[i]]:0;}
 function valid(b,i,p,a){
  let k=b.ids[i];

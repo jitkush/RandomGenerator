@@ -84,3 +84,7 @@ Secure production-local feature; admin-managed list of exactly three verified Go
 ## Staging acceptance (local)
 
 Staging-only acceptance: an admin manages exactly three Google UIDs; only one UID at a time may hold the shared session lease that provisionally lasts five server-time minutes and renews only while visibly active at two minutes, then releases on sign-out, with no self-enrollment. Existing owner protections and CSV rules remain unchanged, without stricter CSV validation or claims that CSV proves truth or full additive quantities; cold-cache overlapping reads must use an immutable captured prefix, while legacy owner-only wording is preserved alongside approved Google wording. Synthetic rebuild tests and identity verification are required before any staging-only reset, and no production change is authorized.
+
+## Owner-first release gate
+
+In the approved owner-first rollout, access/owner contains the UID of the single verified Google owner, while three-member mode requires exactly three verified, unique UIDs via ids with no two-owner configuration or placeholder accounts. Only an administrator may update configuration after approval, with no automatic enrollment. Separate production and staging project guards must remain enforced, only one active user may be enabled, data must not be copied between environments, and production deployment is prohibited until verified sign-in and staging acceptance are complete.

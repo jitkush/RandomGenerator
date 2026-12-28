@@ -1,7 +1,8 @@
 import { SecureInventory } from './features/stock-upload/secureInventory'
 import { Recovery } from './features/stock-upload/Recovery'
 import { claimSession, releaseSession } from './features/stock-upload/session'
-const secure = import.meta.env.MODE === 'staging-shared'
+const production = import.meta.env.MODE === 'release'
+const secure = production || import.meta.env.MODE === 'staging-shared'
 import { useEffect, useState } from 'react'
 import { initializeApp } from 'firebase/app'
 import { browserPopupRedirectResolver, browserSessionPersistence, GoogleAuthProvider, initializeAuth,
@@ -11,8 +12,9 @@ import { FirestoreInventory } from './features/stock-upload/firestoreInventory'
 import Workspace from './Workspace'
 
 async function connect() {
-  const id = import.meta.env.VITE_STAGING_PROJECT_ID
-  if (!id || (secure && id !== 'invopt-6b24c6-staging') || !/^[a-z][a-z0-9-]{1,20}-staging$/.test(id) ||
+  const id = production ? import.meta.env.VITE_PRODUCTION_PROJECT_ID : import.meta.env.VITE_STAGING_PROJECT_ID
+  const expected = production ? 'invopt-6b24c6-prod' : 'invopt-6b24c6-staging'
+  if (!id || (secure ? id !== expected : !/^[a-z][a-z0-9-]{1,20}-staging$/.test(id)) ||
     !['web.app', 'firebaseapp.com'].some(domain => location.origin === 'https://' + id + '.' + domain)) {
     throw new Error('Unverified hosting origin')
   }
@@ -47,7 +49,7 @@ export default function Staging() {
         setMessage('Checking owner access…')
         try {
           const owner = await getDocFromServer(doc(db, 'access/owner'))
-          if (!owner.exists() || (secure ? !owner.get('ids')?.includes(user.uid) : owner.get('uid') !== user.uid) || !user.emailVerified) throw new Error('Owner required')
+          if (!owner.exists() || (secure && owner.get('ids') ? !owner.get('ids').includes(user.uid) : owner.get('uid') !== user.uid) || !user.emailVerified) throw new Error('Owner required')
           if (closed || auth.currentUser !== user) return
           if (secure) {
             try { await claimSession(db,user.uid) }
@@ -101,7 +103,7 @@ export default function Staging() {
     } catch { setMessage('Account action failed. Check the connection and retry.') }
   }
   return <>
-    <p>{secure ? "Shared staging inventory" : "Private staging · Synthetic stock only"}</p>
+    <p>{production ? "Inventory" : secure ? "Shared staging inventory" : "Private staging · Synthetic stock only"}</p>
     {action && <button onClick={changeSession}>{action}</button>}
     <p role="status">{message}</p>
     {(message.startsWith('Session unavailable') || message.startsWith('Staging unavailable') || message.startsWith('Owner access unavailable')) && <button onClick={() => location.reload()}>Retry connection</button>}

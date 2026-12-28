@@ -25,9 +25,19 @@ import { reviewManual } from "../bill-generation/billFlow";
 it.runIf(import.meta.env.SECURE_EMULATOR==='yes')('secure CSV to verified bill and recovery',async()=>{
  const env=await initializeTestEnvironment({projectId:'demo-inventory-local',firestore:{host:'127.0.0.1',port:18789}})
  try {
- await env.withSecurityRulesDisabled(ctx=>ctx.firestore().doc('access/owner').set({ids:['A','B','C']}))
+
  const client=(id:string)=>env.authenticatedContext(id,{email_verified:true,firebase:{sign_in_provider:'google.com',identities:{}}}).firestore() as unknown as Firestore
  const db=client('A'),store=new SecureInventory(db)
+ await env.withSecurityRulesDisabled(ctx=>ctx.firestore().doc('access/owner').set({uid:'A'}))
+ await expect(claimSession(db,'X')).rejects.toThrow()
+ await claimSession(db,'A')
+ await expect(new SecureInventory(db).read()).resolves.toMatchObject({master:[],version:0,approvedBill:0})
+ const dbB=client('B')
+ await expect(new SecureInventory(dbB).read()).rejects.toThrow()
+ await releaseSession(db)
+ await expect(new SecureInventory(dbB).read()).rejects.toThrow()
+ await expect(claimSession(dbB,'B')).rejects.toThrow()
+ await env.withSecurityRulesDisabled(ctx=>ctx.firestore().doc('access/owner').set({ids:['A','B','C']}))
  await claimSession(db,'A')
  const csv=(n:number)=>new TextEncoder().encode('productName,quantity,cp,extraCostPercent,profitPercent\n'+Array.from({length:n},(_,i)=>'Synthetic '+i+',30,99.50,0,0').join('\n')).buffer
 const original = csv(500);

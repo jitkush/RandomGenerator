@@ -88,3 +88,7 @@ In a second terminal run npm run dev -- --mode emulator for manual testing. For 
 ## Secure production feature (local only)
 
 Structured inventory, master counters, bills by number, and inventoryBackups; internal master operations/files.
+
+## Owner-first release gate
+
+In the approved owner-first rollout, access/owner contains the UID of the single verified Google owner, while three-member mode requires exactly three verified, unique UIDs via ids with no two-owner configuration or placeholder accounts. Only an administrator may update configuration after approval, with no automatic enrollment. Separate production and staging project guards must remain enforced, only one active user may be enabled, data must not be copied between environments, and production deployment is prohibited until verified sign-in and staging acceptance are complete.
