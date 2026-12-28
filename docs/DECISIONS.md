@@ -98,3 +98,14 @@ Staging-only acceptance: an admin manages exactly three Google UIDs; only one UI
 ## Owner-first release gate
 
 In the approved owner-first rollout, access/owner contains the UID of the single verified Google owner, while three-member mode requires exactly three verified, unique UIDs via ids with no two-owner configuration or placeholder accounts. Only an administrator may update configuration after approval, with no automatic enrollment. Separate production and staging project guards must remain enforced, only one active user may be enabled, data must not be copied between environments, and production deployment is prohibited until verified sign-in and staging acceptance are complete.
+
+## Manual gross residual decision
+
+- The manual basket is `{productId,productName,price,qty}`. `price` is effective positive integer paise; blank selected qty becomes `0` for search.
+- Entered gross rupees are converted once to guide net paise by half-up `gross * 10000 / 103`; exact tax and round-off are never used to force the guide.
+- Signed net difference is guide net minus selected effective-price subtotal. Positive means guide exceeds subtotal; negative mismatch fails; zero bypasses only negative mismatch checks.
+- Merge same-ID quantities and retain the effective price. Enforce at most 12 distinct IDs and each selected line's availability. Show the full positive-stock list, while zero stock is not selectable.
+- Partial selection decrements only matching selected IDs from private remaining-stock copies and uses effective prices on those copies. There is no unselected-ID fallback. Pass `billTotals(diff).finalPaise/100` to the unchanged gross engine, never subtract rounded gross.
+- Rank observed misses only by absolute signed difference. Standalone no-selection nearest search may use all stock. Retain `limited` versus `exhausted` semantics.
+- Recheck merged exact net and whole-bill split GST/final gross, never per-line GST. Positive paise price edits require explicit customer consent.
+- Save requires zero net difference, exact merged net and final gross, fresh stock/version, consent and the shared atomic session/receipt path.

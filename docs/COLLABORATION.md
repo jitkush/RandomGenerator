@@ -71,3 +71,9 @@ The Product and feature changes workflow above remains mandatory. Trace CSV thro
 ## Secure production feature (local only)
 
 Codex implementation, Copilot documentation, Tests, Git; no release before approval.
+
+## Gross residual documentation handoff
+
+Dot owns planning, Codex owns implementation, and Copilot owns documentation, tests, and Git. This update is documentation-only and changes no implementation, test, or Git state. Codex must implement the `{productId,productName,price,qty}` manual branch separately from automatic search, treating blank selected qty as `0`, with effective integer-paise prices on private copies. Decrement remaining stock only for selected IDs, merge same IDs with one retained price, prohibit unselected fallback, and use `billTotals(diff).finalPaise/100` for residual gross rather than subtracting rounded gross. A no-selection standalone nearest may use all stock.
+
+Positive diff is guide net minus selected subtotal; negative diff is mismatch and zero bypasses mismatch only. Rank observed misses, recheck merged exact net and whole-bill GST/final gross, and preserve consent. Save remains in the shared atomic service. Copilot must verify documentation consistency and cannot weaken tests or guarantees. Add checklist coverage for a negative unselected-only match and an edited-price match.

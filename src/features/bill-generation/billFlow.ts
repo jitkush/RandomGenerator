@@ -4,7 +4,7 @@ import { previewAdjustment, type PriceChange, type SelectedLine } from './priceA
 import { bounded, serialize, type Inventory, type InventoryStore, type BillReceipt } from '../stock-upload/inventoryStore'
 import { checkCurrent, digest, replay, snapshot } from '../stock-upload/inventoryFlow'
 
-function prepare(store: InventoryStore, before: Inventory, bill: Candidate,
+export function prepare(store: InventoryStore, before: Inventory, bill: Candidate,
   verify: (state: Inventory) => Candidate) {
   const id = crypto.randomUUID()
   const reviewed = bounded(bill)

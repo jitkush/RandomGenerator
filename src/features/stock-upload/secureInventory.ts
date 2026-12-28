@@ -44,16 +44,17 @@ function receiptOf(r: Receipt): Receipt {
 function invoice(bill: SavedBill['content'], op: string) {
   const lines = bill.lines.map(line => ({ ...line, sale: 'salePricePaise' in line ? Number(line.salePricePaise) : line.referencePricePaise }))
   const changed = lines.find(x => x.sale !== x.referencePricePaise)
-  return { op, ids: lines.map(x => x.id), qty: Object.fromEntries(lines.map(x => [x.id,x.quantity])),
+  const manual = 'manual' in bill && bill.manual === true
+  return { ...(manual ? { manual:true, refs:Object.fromEntries(lines.map(x=>[x.id,x.referencePricePaise])) } : {}), op, ids: lines.map(x => x.id), qty: Object.fromEntries(lines.map(x => [x.id,x.quantity])),
     price: Object.fromEntries(lines.map(x => [x.id,x.sale])), names: Object.fromEntries(lines.map(x => [x.id,x.productName])),
-    adjusted: changed?.id ?? '', delta: changed ? changed.sale - changed.referencePricePaise : 0,
+    adjusted: manual ? '' : changed?.id ?? '', delta: !manual && changed ? changed.sale - changed.referencePricePaise : 0,
     agreed: !!changed, sub: Number(bill.subtotalPaise), tax: Number(bill.cgstPaise), total: Number(bill.finalPaise / 100n) }
 }
 
 function unpack(b: ReturnType<typeof invoice>) {
   return { ...billTotals(BigInt(b.sub)), lines: b.ids.map(id => ({
-    id, productName: b.names[id], quantity: b.qty[id], referencePricePaise: b.price[id] - (id === b.adjusted ? b.delta : 0),
-    salePricePaise: b.price[id], unitDeltaPaise: id === b.adjusted ? b.delta : 0,
+    id, productName: b.names[id], quantity: b.qty[id], referencePricePaise: b.manual ? b.refs![id] : b.price[id] - (id === b.adjusted ? b.delta : 0),
+    salePricePaise: b.price[id], unitDeltaPaise: b.manual ? b.price[id] - b.refs![id] : id === b.adjusted ? b.delta : 0,
     lineTotalPaise: BigInt(b.price[id]) * BigInt(b.qty[id]),
   })) }
 }
