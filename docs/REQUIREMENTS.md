@@ -76,3 +76,11 @@ Round monetary values to the nearest paise using half-up rounding after each
 pricing stage, before applying the next stage. For example, a 0.03 base price
 with a 50% increase becomes 0.05; applying a further 100% increase to that
 rounded amount gives 0.10.
+
+## Secure production feature (local only)
+
+Secure production-local feature; admin-managed list of exactly three verified Google users, no IAM grants; preserve exact CSV and billing; consent tolerance ┬▒50/100 paise.
+
+## Staging acceptance (local)
+
+Staging-only acceptance: an admin manages exactly three Google UIDs; only one UID at a time may hold the shared session lease that provisionally lasts five server-time minutes and renews only while visibly active at two minutes, then releases on sign-out, with no self-enrollment. Existing owner protections and CSV rules remain unchanged, without stricter CSV validation or claims that CSV proves truth or full additive quantities; cold-cache overlapping reads must use an immutable captured prefix, while legacy owner-only wording is preserved alongside approved Google wording. Synthetic rebuild tests and identity verification are required before any staging-only reset, and no production change is authorized.

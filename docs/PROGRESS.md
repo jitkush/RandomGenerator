@@ -121,3 +121,11 @@ The full audit previously reported three affected development packages (one mode
 - Production authorization, rules hardening and quota readiness. Owner authentication in staging is separate.
 
 - Migration before the demo storage guard and any superseded-backup retention policy.
+
+## Secure production feature (local only)
+
+27 synthetic prototype passes; integration pending.
+
+## Staging acceptance (local)
+
+Staging-only acceptance: an admin manages exactly three Google UIDs; only one UID at a time may hold the shared session lease that provisionally lasts five server-time minutes and renews only while visibly active at two minutes, then releases on sign-out, with no self-enrollment. Existing owner protections and CSV rules remain unchanged, without stricter CSV validation or claims that CSV proves truth or full additive quantities; cold-cache overlapping reads must use an immutable captured prefix, while legacy owner-only wording is preserved alongside approved Google wording. Synthetic rebuild tests and identity verification are required before any staging-only reset, and no production change is authorized.

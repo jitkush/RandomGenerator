@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {match /databases/{d}/documents {
+function enrolled(){let ids=get(/databases/$(d)/documents/access/owner).data.ids;return request.auth!=null && request.auth.token.email_verified && request.auth.token.firebase.sign_in_provider=="google.com" && ids.size()==3 && ids.toSet().size()==3 && request.auth.uid in ids;}function master(){return getAfter(/databases/$(d)/documents/inventory/master).data;}
+function part(b,i){return b.ids.size()>i?b.qty[b.ids[i]]*b.price[b.ids[i]]:0;}
+function valid(b,i,p,a){
+ let k=b.ids[i];
+ let q=b.qty[k];
+ return q is int && q>0 && a.stock[k]>=0 && p.stock[k]-q==a.stock[k] && a.last[k]==a.n && b.names[k]==p.catalog[k].productName && b.price[k] is int && b.price[k]>0 && b.price[k]==p.catalog[k].price+(b.adjusted==k?b.delta:0);
+}
+function amounts(b){
+ let s=part(b,0)+part(b,1)+part(b,2)+part(b,3)+part(b,4)+part(b,5)+part(b,6)+part(b,7)+part(b,8)+part(b,9)+part(b,10)+part(b,11);
+ let tax=int((s*3+100) / 200);
+ return ((b.adjusted=='' && b.delta==0 && b.agreed==false) || (b.adjusted in b.ids && b.delta in [-100,-50,50,100] && b.agreed==true)) && s>0 && b.sub==s && b.tax==tax && b.total==int((s+tax*2+50) / 100);
+}
+function segment(a,second){
+ let p=get(/databases/$(d)/documents/inventory/master).data;
+ let b=getAfter(/databases/$(d)/documents/bills/$(string(a.n))).data;
+ return second ? ((b.ids.size()<=4 || valid(b,4,p,a)) && (b.ids.size()<=5 || valid(b,5,p,a)) && (b.ids.size()<=6 || valid(b,6,p,a)) && (b.ids.size()<=7 || valid(b,7,p,a))) : ((b.ids.size()<=8 || valid(b,8,p,a)) && (b.ids.size()<=9 || valid(b,9,p,a)) && (b.ids.size()<=10 || valid(b,10,p,a)) && (b.ids.size()<=11 || valid(b,11,p,a)));
+}
+function sale(p,a){
+ let c=getAfter(/databases/$(d)/documents/counters/bill).data;
+ let b=getAfter(/databases/$(d)/documents/bills/$(string(a.n))).data;
+ let o=getAfter(/databases/$(d)/documents/inventory/master/ops/$(a.op)).data;
+ let ids=b.ids.toSet();
+
+ return a.hash=="" && a.backup=="" && c.v==a.v && c.n==a.n && c.at==request.time && o.at==request.time && o.approvedBill==a.n && b.at==request.time && b.op==a.op &&
+ a.n==p.n+1 && a.v==p.v+1 && a.diff(p).affectedKeys().hasOnly(['v','n','op','stock','last','kind','backup','hash']) &&
+ ids.size()==b.ids.size() && ids.size()>=1 && ids.size()<=12 && ids==b.qty.keys().toSet() && ids==b.price.keys().toSet() &&
+ a.stock.diff(p.stock).affectedKeys()==ids && a.last.diff(p.last).affectedKeys()==ids && (b.ids.size()<=0 || valid(b,0,p,a)) && (b.ids.size()<=1 || valid(b,1,p,a)) && (b.ids.size()<=2 || valid(b,2,p,a)) && (b.ids.size()<=3 || valid(b,3,p,a));}
+function receipt(a){
+ let o=getAfter(/databases/$(d)/documents/inventory/master/ops/$(a.op)).data;
+ return o.id==a.op && o.kind==a.kind && o.to==a.v && o.from==a.v-1 && o.approvedBill==a.n && o.at==request.time;
+}
+function transfer(a){
+ let b=get(/databases/$(d)/documents/inventoryBackups/$(a.backup)).data.frame;
+ let o=getAfter(/databases/$(d)/documents/inventory/master/ops/$(a.op)).data;
+ return a.v==(resource==null?1:resource.data.v+1) && a.n==(resource==null?0:resource.data.n)
+ && a.n==getAfter(/databases/$(d)/documents/counters/bill).data.n && receipt(a)
+ && o.backupKey=='inventoryBackups/'+a.backup && b.n==a.n
+ && a.catalog.keys().toSet()==a.stock.keys().toSet() && a.last.keys().toSet()==a.stock.keys().toSet()
+ && (a.kind=='upload' ?
+   (b.v==a.v-1 && o.uploadId==a.op && o.sha256==a.hash && a.hash.matches('[0-9a-f]{64}')
+   && getAfter(/databases/$(d)/documents/inventory/master/files/$(a.hash)).data=={'op':a.op,'at':request.time}
+   && a.stock.keys().hasAll(b.stock.keys()) && a.last.diff(b.last).changedKeys().size()==0
+   && a.catalog.diff(b.catalog).changedKeys().size()==0)
+ : (a.kind=='restore' && resource.data.kind=='upload' && resource.data.backup==a.backup
+    && o.uploadId==resource.data.op && o.sha256==resource.data.hash && a.hash==''
+    && a.stock==b.stock && a.last==b.last && a.catalog==b.catalog));
+}
+function validBackup(b){
+ let p=get(/databases/$(d)/documents/inventory/master);
+ return request.resource.data.at==request.time && (p==null ?
+    b=={'v':0,'n':0,'stock':{},'catalog':{},'last':{}} :
+    b.v==p.data.v && b.n==p.data.n && b.stock==p.data.stock && b.catalog==p.data.catalog && b.last==p.data.last);
+}
+match /inventoryBackups/{id} {
+ allow get: if member();
+ allow create: if member() && id.matches('master_bkp_[0-9]+_[a-zA-Z0-9_-]+') && validBackup(request.resource.data.frame);
+}
+function active(session) {
+  return session != null && session.data.at + duration.value(300,'s') > request.time;
+}
+function member() {
+  let session = get(/databases/$(d)/documents/access/session);
+  return enrolled() && active(session) && session.data.uid == request.auth.uid;
+}
+match /access/owner { allow get: if enrolled(); }
+match /access/session {
+  allow create, update: if enrolled()
+    && request.resource.data == {'uid':request.auth.uid, 'at':request.time}
+    && (!active(resource) || resource.data.uid == request.auth.uid);
+  allow delete: if enrolled() && resource.data.uid == request.auth.uid;
+}
+match /state/clock {allow get: if member();allow create,update: if member() && request.resource.data=={'now':request.time};}
+match /inventory/master/files/{hash} {
+ allow read: if member();
+ allow create: if member() && master().hash==hash && master().kind=='upload' && master().op==request.resource.data.op && receipt(master());
+}
+match /inventory/master {
+ allow get: if member();
+ allow create,update: if member() && request.resource.data.keys().hasOnly(['v','n','stock','last','catalog','op','hash','kind','backup'])
+ && (request.resource.data.kind=='bill' ? sale(resource.data,request.resource.data) : transfer(request.resource.data));
+}
+function counterOk(a,c){
+ return c.at==request.time && c.v==a.v && c.n==a.n && (resource==null ?
+ (a.v==1 && a.n==0 && a.kind=='upload') :
+ (a.kind=='bill' && c.n==resource.data.n+1 && segment(a,true)));
+}
+match /counters/bill {allow get: if member();allow create,update: if member() && counterOk(master(),request.resource.data);}
+match /inventory/master/ops/{op} {
+ allow read: if member();
+ allow create: if member() && master().op==op && receipt(master()) && (master().kind!='bill' ||
+ (segment(master(),false) && getAfter(/databases/$(d)/documents/counters/bill).data.at==request.time));
+}
+match /bills/{n}{
+ allow read: if member();
+ allow create: if member() && string(master().n)==n && master().kind=='bill' && amounts(request.resource.data)
+ && request.resource.data.at==request.time && getAfter(/databases/$(d)/documents/counters/bill).data.at==request.time;
+ allow delete: if member() && resource.data.at + duration.value(7,'d')<=request.time;
+}
+}}

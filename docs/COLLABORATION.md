@@ -67,3 +67,7 @@ Copilot noted that quantity suggestions are disabled when 12 products are select
 
 Use only owner-authorized commands. Codex checks the safety of Copilot's independently designed fixtures in isolation without disclosing Codex cases or outcomes. Copilot executes its own checks via the permitted npm test command and records observations separately. One correction attempt means one fix and verification cycle. Owner approval covers only the named actions, including any commit, push or deployment.
 The Product and feature changes workflow above remains mandatory. Trace CSV through merge, backup and restore, then inventory through worker, adjustment, verified approval, counter, replay and history. Authentication and persistence remain regression gates.
+
+## Secure production feature (local only)
+
+Codex implementation, Copilot documentation, Tests, Git; no release before approval.
