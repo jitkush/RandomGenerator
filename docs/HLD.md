@@ -1,3 +1,7 @@
+# Architecture Boundaries
+
+Preserve persistence, approval, restore, and history behavior. Keep the existing field mapping for `normalizedName`, `productName`, `id`, `quantity`, `lastApprovedBill`, and `referencePricePaise`. Do not change bill-generation directories or policies.
+
 ## Active staging rollback
 
 Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.
@@ -80,3 +84,11 @@ In a second terminal run npm run dev -- --mode emulator for manual testing. For 
 - billFlow.ts captures verified options from recommendBills or a confirmed previewAdjustment. Explicit approval checks the reviewed state and amounts again. A successful transaction writes bills/{number}, deducts quantities, updates product recency, appends a receipt and increments the counter exactly once. Bigint values use decimal strings. Retry the same review handle or resolve its operation ID before repeating uncertain work. No deferred offline approvals. Handles are session-local and no cross-reload pending-operation queue is provided.
 - Bill History uses a rolling 168-hour window. The emulator uses a server timestamp from state/clock. On online workspace entry, tab change or reconnect, remove up to 50 expired contents per pass separately from approval. Hide expired entries even when cleanup lags. No minimum count, scheduler, paid TTL or managed backup service. Keep only bill number, operation ID, versions, kind and fingerprint in permanent bill receipts.
 - firestore.demo.rules denies other accounts, constrains append-only history, protects immutable backups, pairs counter and bill creation, and rejects early deletes. The demo identity can be simulated by any local emulator client. Never deploy these rules. Rules do not independently prove CSV contents, JSON stock semantics, user approval or arbitrary bill math. Real authentication, production rules, quota testing and independent recovery remain separate work.
+
+## Secure production feature (local only)
+
+Structured inventory, master counters, bills by number, and inventoryBackups; internal master operations/files.
+
+## Owner-first release gate
+
+In the approved owner-first rollout, access/owner contains the UID of the single verified Google owner, while three-member mode requires exactly three verified, unique UIDs via ids with no two-owner configuration or placeholder accounts. Only an administrator may update configuration after approval, with no automatic enrollment. Separate production and staging project guards must remain enforced, only one active user may be enabled, data must not be copied between environments, and production deployment is prohibited until verified sign-in and staging acceptance are complete.

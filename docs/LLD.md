@@ -1,3 +1,7 @@
+# Stock File Details
+
+Output accepted physical rows in order with the bordered columns `Product Name | CP | Extra Cost % | Profit % | Reference Price | Quantity`. Read strict UTF-8, including BOM and quoted Unicode; reject replacement characters and control-character corruption, and preserve literal `?` characters.
+
 ## Active staging rollback
 
 Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.
@@ -17,3 +21,7 @@ The 7ef460c owner-only staging shell, worker transport, server-backed inventory 
 - Staging checks the expected HTTPS origin, project configuration, Google sign-in and the owner record before mounting. The server rules authorize the owner UID. The local emulator seeds a synthetic owner only. Hosting changes never publish rules.
 - Test with the isolated demo Firestore emulator and VITE_TEST_LOCAL_FIRESTORE=yes plus VITE_TEST_STAGING_RULES=yes for the owner rules. For a verified staging target use VITE_STAGING_PROJECT_ID and npm run build -- --mode staging --outDir dist-staging. Serve only that output. Keep test data synthetic. The existing serialized payload, growing receipts and client validation remain production limitations.
 - Quantity suggestions fill empty slots only after explicit application. At 12 selected rows there is no available slot. Manual edits to selected rows and deselection remain enabled.
+
+## Secure production feature (local only)
+
+Atomic split across four writes; seven-day retention; AES-GCM offline export with isolated verification.

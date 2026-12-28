@@ -1,3 +1,7 @@
+# Agent Ownership
+
+This policy supersedes conflicting older text: Dot plans; Codex implements stock functionality only; Copilot owns Git, documentation, tests, and CI/CD. Make changes only in applicable specifications via edits. Do not change bill-generation directories or policies.
+
 # Shared development instructions
 
 - Execute only the currently approved implementation phase. Obtain approval before moving to another phase.

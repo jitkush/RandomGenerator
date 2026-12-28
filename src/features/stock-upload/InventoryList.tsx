@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { formatPrice } from '../../domain/pricing'
 import type { InventoryStore, Inventory } from './inventoryStore'
 
 export function InventoryList({ store }: { store: InventoryStore }) {
@@ -15,11 +16,13 @@ export function InventoryList({ store }: { store: InventoryStore }) {
     {error ? <p role="alert">Cannot load inventory.</p> : !items ? <p>Loading…</p> :
       !items.length ? <p>No products yet.</p> : <div className="table-scroll">
         <table aria-label="All inventory">
-          <thead><tr>{['Product', 'Reference (₹)', 'Available', 'Last bill'].map(
+          <thead><tr>{['Product', 'CP (₹)', 'Extra cost %', 'Profit %', 'Reference (₹)', 'Available', 'Last bill'].map(
             title => <th key={title} scope="col">{title}</th>)}</tr></thead>
-          <tbody>{items.map(({ id, productName, referencePricePaise, quantity, lastApprovedBill }) =>
+          <tbody>{items.map(({ id, productName, pricing, referencePricePaise, quantity, lastApprovedBill }) =>
             <tr key={id}><th scope="row">{productName}</th>
-              <td>{Math.floor(referencePricePaise / 100) + '.' + String(referencePricePaise % 100).padStart(2, '0')}</td><td>{quantity}</td><td>{lastApprovedBill ?? 'Never'}</td>
+              <td>{pricing ? formatPrice(pricing.cpPaise) : 'Unknown'}</td>
+              <td>{pricing?.extraCostPercent ?? 'Unknown'}</td><td>{pricing?.profitPercent ?? 'Unknown'}</td>
+              <td>{formatPrice(referencePricePaise)}</td><td>{quantity}</td><td>{lastApprovedBill ?? 'Never'}</td>
             </tr>)}</tbody>
         </table>
       </div>}

@@ -4,24 +4,26 @@ import { resolveBill, reviewBills, reviewManual } from '../bill-generation/billF
 import { reviewImport, reviewRestore } from './inventoryFlow'
 import { MemoryInventory, week, type Inventory } from './inventoryStore'
 
-const csv = (row = 'Tea,2,100\nMilk,1,4') =>
-  new TextEncoder().encode('productName,quantity,referencePrice\n' + row).buffer
+const csv = (row = 'Tea,2,100,0,0\nMilk,1,4,0,0') =>
+  new TextEncoder().encode('productName,quantity,cp,extraCostPercent,profitPercent\n' + row).buffer
 const initial: Inventory = {
   version: 3, approvedBill: 8, history: [],
   master: [
     { id: 'T', productName: 'Tea', normalizedName: 'tea', referencePricePaise: 10000,
+      pricing: { cpPaise: 10000, extraCostPercent: '0', profitPercent: '0' },
       quantity: 16, lastApprovedBill: 8 },
     { id: 'R', productName: 'Rice', normalizedName: 'rice', referencePricePaise: 700,
+      pricing: { cpPaise: 700, extraCostPercent: '0', profitPercent: '0' },
       quantity: 1, lastApprovedBill: 4 },
   ],
 }
 
 it('preserves an empty first backup, skipped diagnostics and the file marker after undo', async () => {
   const store = new MemoryInventory()
-  for (const bad of ['Tea,-2,10', '"Tea,2,10', 'Tea,,10']) {
+  for (const bad of ['Tea,-2,10,0,0', '"Tea,2,10,0,0', 'Tea,,10,0,0']) {
     await expect(reviewImport(store, csv(bad))).rejects.toThrow()
   }
-  const bytes = csv('Tea,1,10\nMilk,,1')
+  const bytes = csv('Tea,1,10,0,0\nMilk,,1,0,0')
   const upload = await reviewImport(store, bytes)
   expect(upload.preview.issues).toMatchObject([{ row: 3, kind: 'incomplete' }])
   expect((await store.read()).version).toBe(0)
@@ -66,7 +68,7 @@ it.each(['missing', 'corrupt', 'failed', 'incomplete'])('blocks %s backup and ke
   const store = new MemoryInventory(initial)
   await (await reviewImport(store, csv())).apply()
   const before = await store.read()
-  const second = await reviewImport(store, csv('Rice,1,7'))
+  const second = await reviewImport(store, csv('Rice,1,7,0,0'))
   if (failure === 'failed') vi.spyOn(store, 'saveOnce').mockRejectedValueOnce(new Error('quota'))
   else vi.spyOn(store, 'backup').mockResolvedValueOnce(failure === 'missing' ? undefined :
     failure === 'corrupt' ? 'invalid' : JSON.stringify({ ...initial, master: [initial.master[0]] }))
@@ -89,7 +91,7 @@ it('rejects oversized inventory before writing', async () => {
 it('only one competing import or restore succeeds', async () => {
   const store = new MemoryInventory(initial)
   const first = await reviewImport(store, csv())
-  const second = await reviewImport(store, csv('Rice,1,7'))
+  const second = await reviewImport(store, csv('Rice,1,7,0,0'))
   const outcomes = await Promise.allSettled([first.apply(), second.apply()])
   expect(outcomes.filter(o => o.status === 'fulfilled')).toHaveLength(1)
   const a = await reviewRestore(store)
@@ -120,7 +122,7 @@ it('a second upload invalidates an open restore and becomes the only possible ro
   await (await reviewImport(store, csv())).apply()
   const first = await reviewRestore(store)
   const before = await store.read()
-  await (await reviewImport(store, csv('Rice,2,7'))).apply()
+  await (await reviewImport(store, csv('Rice,2,7,0,0'))).apply()
   await expect(first.confirm()).rejects.toThrow()
   await (await reviewRestore(store)).confirm()
   expect((await store.read()).master).toEqual(before.master)
@@ -181,7 +183,7 @@ it('saved bill blocks undo even after expiry. No gap on failure or concurrent st
 
 it('manual approval preserves the agreed unit price and stock reference separately', async () => {
   const store = new MemoryInventory()
-  await (await reviewImport(store, csv('Tea,2,99.50'))).apply()
+  await (await reviewImport(store, csv('Tea,2,99.50,0,0'))).apply()
   const basket = (await store.read()).master
   const change = { id: basket[0].id, customerAgreed: true, unitDeltaPaise: 50 }
   await expect(reviewManual(store, 205, basket, [change])).rejects.toThrow(/mismatch/)
@@ -192,10 +194,26 @@ it('manual approval preserves the agreed unit price and stock reference separate
   expect((await store.read()).master[0]).toMatchObject({ quantity: 0, referencePricePaise: 9950 })
 })
 
+it('keeps the pricing result identical in persisted stock and the bill engine', async () => {
+  const store = new MemoryInventory()
+  await (await reviewImport(store, csv('Tea,12,100,6,24'))).apply()
+  const item = (await store.read()).master[0]
+  expect(item).toMatchObject({
+    referencePricePaise: 13144,
+    pricing: { cpPaise: 10000, extraCostPercent: '6', profitPercent: '24' },
+  })
+  const bill = (await reviewBills(store, 135)).options[0].bill
+  expect(bill.lines).toMatchObject([{
+    id: item.id, productName: item.productName, referencePricePaise: item.referencePricePaise,
+    quantity: 1, lineTotalPaise: 13144n,
+  }])
+  expect(bill.subtotalPaise).toBe(13144n)
+})
+
 it('prunes at most fifty contents without resetting the sequence', async () => {
   let time = 0
   const store = new MemoryInventory(undefined, () => time)
-  await (await reviewImport(store, csv('Tea,70,100'))).apply()
+  await (await reviewImport(store, csv('Tea,70,100,0,0'))).apply()
   for (let i = 0; i < 51; i++) await (await reviewBills(store, 103)).options[0].approve()
   time += week
   expect(await store.prune()).toBe(50)

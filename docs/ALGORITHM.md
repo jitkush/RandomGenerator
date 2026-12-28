@@ -1,3 +1,7 @@
+# Pricing Algorithm
+
+Apply extra cost, then markup; round half-up to paise after each stage, with no other rounding. For CP 100, extra cost 6%, and profit 24%, the result is 13144 paise.
+
 ## Active staging rollback
 
 Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.

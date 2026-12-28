@@ -1,3 +1,4 @@
+import { referencePrice } from '../../domain/pricing'
 import { inventoryKey, type InventoryEntry, type StockItem } from '../../domain/inventory'
 
 export type StockChange = Readonly<{
@@ -12,6 +13,7 @@ function validEntry(entry: InventoryEntry, minimum: number) {
   return typeof entry.productName === 'string' && !!entry.productName.trim()
     && entry.normalizedName === entry.productName.trim().replace(/\s+/g, ' ').toLowerCase()
     && Number.isSafeInteger(entry.referencePricePaise) && entry.referencePricePaise > 0
+    && (entry.pricing === undefined || (!!entry.pricing && referencePrice(entry.pricing) === entry.referencePricePaise))
     && Number.isSafeInteger(entry.quantity) && entry.quantity >= minimum
 }
 
@@ -68,7 +70,7 @@ export function planStock(master: readonly StockItem[], incoming: readonly Inven
   }
 
   // Allocate provisional IDs only after all quantities have been checked.
-  for (const [key, { productName, normalizedName, referencePricePaise, quantity }] of additions) {
+  for (const [key, { productName, normalizedName, referencePricePaise, quantity, pricing }] of additions) {
     let id: string
     try {
       id = nextId(key)
@@ -78,7 +80,7 @@ export function planStock(master: readonly StockItem[], incoming: readonly Inven
     if (!validId(id) || ids.has(id)) return { error: 'Invalid or duplicate new ID' }
     ids.add(id)
     changes.push({ status: 'new', before: 0, added: quantity, after: quantity,
-      item: { id, productName, normalizedName, referencePricePaise, quantity, lastApprovedBill: null } })
+      item: { ...(pricing && { pricing: { ...pricing } }), id, productName, normalizedName, referencePricePaise, quantity, lastApprovedBill: null } })
   }
   return { changes }
 }

@@ -1,3 +1,7 @@
+# Identity and Metadata Decisions
+
+Identity is exactly `normalizedName + referencePricePaise + cpPaise`; percentages are metadata, not identity. Merge matching keys even when rates differ, retaining existing metadata or, for new keys, the first accepted row. Different CP values remain separate. Missing legacy basis remains separate and usable.
+
 ## Active staging rollback
 
 Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.
@@ -82,3 +86,15 @@ Prefer regular singles, then regular repeats, then mixed singles, then mixed rep
 - Display all products for manual entry. Select up to 12 distinct IDs using positive quantities within available stock. The reference is the editable default. Only customer-agreed changes affect a sale.
 - Reserve work for repeats in the same tier when single-unit traversal runs short. Flag incomplete priority and preserve all scarce-stock gates. Check direct exact quantities before returning a capped miss.
 - Editable assistance can inspect both sides of the guide. Explicitly apply optional prices, independently verify totals and obtain approval. The owner approved automatic suggestions up to plus or minus 50 paise per unit. Unrestricted positive manual selling prices remain approved.
+
+## Secure production feature (local only)
+
+No cloud changes or migration; server cannot prove client CSV truth or consent; require rehearsed migration.
+
+## Staging acceptance (local)
+
+Staging-only acceptance: an admin manages exactly three Google UIDs; only one UID at a time may hold the shared session lease that provisionally lasts five server-time minutes and renews only while visibly active at two minutes, then releases on sign-out, with no self-enrollment. Existing owner protections and CSV rules remain unchanged, without stricter CSV validation or claims that CSV proves truth or full additive quantities; cold-cache overlapping reads must use an immutable captured prefix, while legacy owner-only wording is preserved alongside approved Google wording. Synthetic rebuild tests and identity verification are required before any staging-only reset, and no production change is authorized.
+
+## Owner-first release gate
+
+In the approved owner-first rollout, access/owner contains the UID of the single verified Google owner, while three-member mode requires exactly three verified, unique UIDs via ids with no two-owner configuration or placeholder accounts. Only an administrator may update configuration after approval, with no automatic enrollment. Separate production and staging project guards must remain enforced, only one active user may be enabled, data must not be copied between environments, and production deployment is prohibited until verified sign-in and staging acceptance are complete.

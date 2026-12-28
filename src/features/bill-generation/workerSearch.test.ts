@@ -34,7 +34,7 @@ it.each(['error', 'decode', 'request', 'version', 'malformed', 'timeout'])('term
 it('rejects an exact option returned after a stock change', async () => {
   const store = new MemoryInventory()
   const upload = async (n: number) => (await reviewImport(store, new TextEncoder().encode(
-    'productName,quantity,referencePrice\nTea,' + n + ',100').buffer)).apply()
+    'productName,quantity,cp,extraCostPercent,profitPercent\nTea,' + n + ',100,0,0').buffer)).apply()
   await upload(12)
   await expect(reviewBills(store, 103, 100, async before => {
     await upload(13)
