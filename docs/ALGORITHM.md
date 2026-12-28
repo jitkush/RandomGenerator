@@ -47,3 +47,15 @@ Share one step budget across passes. The passes array records pass name, availab
 ## Phase 6 manual adjustment
 
 The selected basket can be a near miss. The preview never searches for one. Require 1 to 12 distinct matching identities and positive safe quantities within stock. Count low units from the fresh snapshot across all lines. Apply only the confirmed signed change to its selected unit price. Multiply both the actual unit price and the signed change by the selected quantity using bigint. Recompute original and sale totals independently with the same split GST and round-off formulas. A valid nonmatch shows its actual final amount with eligible false. No preview changes inventory, history or reference prices.
+
+## Manual gross residual
+
+For entered whole-rupee gross `G`, calculate guide net once as half-up paise of `G * 10000 / 103`. Do not recalculate the guide from tax-adjusted amounts. The basket is `{productId,productName,price,qty}`: effective `price` is positive integer paise, and a blank selected qty is `0` for search.
+
+Merge repeated IDs by summing qty and retain the effective price. For selected quantities `q_i` and effective prices `e_i`, `D = guideNet - sum(q_i * e_i)`. Positive D is guide minus selected subtotal; negative D is mismatch. A zero D bypasses negative mismatch only, not merged-net or whole-bill gross verification.
+
+For a partial selection, remaining stock contains only decrements for selected IDs; selected qty is deducted from that private stock copy, no unselected fallback is used, and effective edited prices remain private. Pass `billTotals(D).finalPaise/100` to the unchanged gross candidate engine. Never subtract a rounded gross. Standalone no-selection nearest search may use all stock.
+
+Rank only observed misses by `abs(D)`; the nearest is the smallest absolute observed miss. Do not rank or count exact matches as misses. Preserve `limited` as a budget stop and `exhausted` as complete enumeration: exhausted zero proves no candidate for that branch, while limited proves nothing unseen.
+
+For Save, recheck merged exact net and whole-bill split GST plus natural final rounding, not per-line GST. The manual branch requires original/reference price, effective edited price, consent and target gross. Save accepts only `D === 0` and exact verified final gross, in the shared atomic service; negative mismatch remains preview-only.

@@ -133,3 +133,11 @@ Staging-only acceptance: an admin manages exactly three Google UIDs; only one UI
 ## Owner-first release gate
 
 In the approved owner-first rollout, access/owner contains the UID of the single verified Google owner, while three-member mode requires exactly three verified, unique UIDs via ids with no two-owner configuration or placeholder accounts. Only an administrator may update configuration after approval, with no automatic enrollment. Separate production and staging project guards must remain enforced, only one active user may be enabled, data must not be copied between environments, and production deployment is prohibited until verified sign-in and staging acceptance are complete.
+
+## Approved residual reconciliation scope
+
+Documentation now records the corrected manual gross reconciliation scope. The basket is `{productId,productName,price,qty}` with effective integer-paise price and blank selected qty treated as `0` for search. Acceptance requires positive `guideNet - selectedSubtotal` diff ranking, `billTotals(diff).finalPaise/100` residual gross for the unchanged engine, and private remaining-stock copies that decrement only selected IDs. Effective edited prices stay private; same-ID merges retain price. Unselected fallback is prohibited; standalone no-selection nearest search may use all stock.
+
+Acceptance requires zero to bypass only negative mismatch, negative mismatch to remain preview-only, and observed misses to be ranked by absolute difference. Recheck merged exact net and whole-bill GST/final gross, never per-line GST. Preserve consent and original/reference prices, enforce 12 distinct IDs and availability, and use the shared atomic save service.
+
+Documentation-only implementation limits remain unchanged: no production, staging, code, test, or Git change is recorded here. The manual checklist must include a negative unselected-only match case and an edited-price case.
