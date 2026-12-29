@@ -92,3 +92,11 @@ Structured inventory, master counters, bills by number, and inventoryBackups; in
 ## Owner-first release gate
 
 In the approved owner-first rollout, access/owner contains the UID of the single verified Google owner, while three-member mode requires exactly three verified, unique UIDs via ids with no two-owner configuration or placeholder accounts. Only an administrator may update configuration after approval, with no automatic enrollment. Separate production and staging project guards must remain enforced, only one active user may be enabled, data must not be copied between environments, and production deployment is prohibited until verified sign-in and staging acceptance are complete.
+
+## Gross residual reconciliation boundary
+
+The manual reconciliation branch is separate from automatic candidate search. It receives `{productId,productName,price,qty}` entries, user-edited positive integer-paise effective prices on private copies, and the full positive-stock inventory. Blank selected qty is `0` for search. Automatic search continues to receive the unchanged stock snapshot and gross engine contract.
+
+Selection identity is product ID only: merge quantities and effective prices, enforce 12 distinct IDs and current availability, and retain original/reference prices independently of edited effective prices. Positive signed difference is `guideNet - selectedSubtotal`; a negative difference is mismatch and zero bypasses only mismatch checks. Rank observed misses by absolute signed difference and never rank exact matches separately. For partial selection, reduce remaining stock only for selected IDs and their qty; do not add unselected fallback. Compute residual gross through `billTotals(diff).finalPaise/100` and pass that value to the unchanged gross engine, never subtract a previously rounded gross. A standalone no-selection nearest preview may use all stock.
+
+The adapter verifies exact merged net and whole-bill GST/final gross, not per-line GST. It preserves consent and target gross, and persistence is through the shared atomic bill service with session lease, inventory version, operation receipt and counter checks. Save is enabled only for zero signed difference plus exact verified whole-bill gross.

@@ -13,12 +13,16 @@ function part(b,i){return b.ids.size()>i?b.qty[b.ids[i]]*b.price[b.ids[i]]:0;}
 function valid(b,i,p,a){
  let k=b.ids[i];
  let q=b.qty[k];
- return q is int && q>0 && a.stock[k]>=0 && p.stock[k]-q==a.stock[k] && a.last[k]==a.n && b.names[k]==p.catalog[k].productName && b.price[k] is int && b.price[k]>0 && b.price[k]==p.catalog[k].price+(b.adjusted==k?b.delta:0);
+ return q is int && q>0 && a.stock[k]>=0 && p.stock[k]-q==a.stock[k] && a.last[k]==a.n && b.names[k]==p.catalog[k].productName && b.price[k] is int && b.price[k]>0 && (b.get('manual',false)==true
+   ? (b.refs[k]==p.catalog[k].price && (b.agreed || b.price[k]==b.refs[k]) && b.price[k]<=9007199254740991 && q<=9007199254740991 / b.price[k])
+   : b.price[k]==p.catalog[k].price+(b.adjusted==k?b.delta:0));
 }
 function amounts(b){
  let s=part(b,0)+part(b,1)+part(b,2)+part(b,3)+part(b,4)+part(b,5)+part(b,6)+part(b,7)+part(b,8)+part(b,9)+part(b,10)+part(b,11);
  let tax=int((s*3+100) / 200);
- return ((b.adjusted=='' && b.delta==0 && b.agreed==false) || (b.adjusted in b.ids && b.delta in [-100,-50,50,100] && b.agreed==true)) && s>0 && b.sub==s && b.tax==tax && b.total==int((s+tax*2+50) / 100);
+ return (b.get('manual',false)==true
+   ? (b.adjusted=='' && b.delta==0 && b.agreed is bool && b.refs.keys().toSet()==b.ids.toSet() && b.total is int && b.total>0 && b.total<=90071992547409 && s==int((b.total*10000+51) / 103))
+   : ((b.adjusted=='' && b.delta==0 && b.agreed==false) || (b.adjusted in b.ids && b.delta in [-100,-50,50,100] && b.agreed==true))) && s>0 && b.sub==s && b.tax==tax && b.total==int((s+tax*2+50) / 100);
 }
 function segment(a,second){
  let p=get(/databases/$(d)/documents/inventory/master).data;

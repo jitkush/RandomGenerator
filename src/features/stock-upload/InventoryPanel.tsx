@@ -1,3 +1,4 @@
+import '../records.css'
 import { useEffect, useRef, useState } from 'react'
 import type { InventoryStore } from './inventoryStore'
 import { recordMessages, reviewImport, reviewRestore } from './inventoryFlow'
@@ -85,51 +86,61 @@ export function InventoryPanel({ store }: { store: InventoryStore }) {
     setAvailable(false)
     setVersion(receipt.to)
     setReview(undefined)
-    setMessage(receipt.kind === 'upload' ? 'Sample inventory applied.' : 'Previous inventory restored.')
+    setMessage(receipt.kind === 'upload' ? 'Inventory applied.' : 'Previous inventory restored.')
   }
 
   return (
-    <section aria-labelledby="inventory-title" aria-busy={busy || loadingFile}>
-      <h2 id="inventory-title">Inventory recovery</h2>
-
-      <p>Inventory version {version ?? '.'}</p>
+    <section className="stock-panel" aria-labelledby="inventory-title" aria-busy={busy || loadingFile}>
+      <header className="stock-heading">
+        <h2 id="inventory-title">Stock</h2>
+        <span>Inventory version {version ?? '…'}</span>
+      </header>
       {!review && <>
-        <a href="/inventory-template.csv" download>Download CSV template</a>
-        <label>Preview a synthetic CSV
-          <input type="file" accept=".csv,text/csv" disabled={busy || version === undefined}
-            onChange={event => {
-              const file = event.target.files?.[0]
-              event.target.value = ''
-              if (file) void previewFile(file)
-            }} />
-        </label>
-        {loadingFile && <button onClick={cancel}>Cancel</button>}
-        <button disabled={busy || loadingFile || version === undefined} onClick={() => run(async () =>
-          setReview(await reviewImport(store, new TextEncoder().encode(sample).buffer)))}>
-          Preview sample CSV
-        </button>
-        <button disabled={busy || loadingFile || !available} onClick={() => run(async () =>
-          setReview(await reviewRestore(store)))}>
-          Restore Previous Inventory
-        </button>
-        {!available && <p>{reason}</p>}
+        <div className="stock-block">
+          <h3>Upload stock</h3>
+          <p>Choose a CSV to review the rows and calculated prices before applying changes.</p>
+          <a href="/inventory-template.csv" download>Download CSV template</a>
+          <label className="stock-file">Choose stock CSV
+            <input type="file" accept=".csv,text/csv" disabled={busy || version === undefined}
+              onChange={event => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void previewFile(file)
+              }} />
+          </label>
+          {loadingFile && <button onClick={cancel}>Cancel</button>}
+          <button disabled={busy || loadingFile || version === undefined} onClick={() => run(async () =>
+            setReview(await reviewImport(store, new TextEncoder().encode(sample).buffer)))}>
+            Preview sample CSV
+          </button>
+        </div>
+        <div className="stock-block">
+          <h3>Inventory recovery</h3>
+          <button disabled={busy || loadingFile || !available} onClick={() => run(async () =>
+            setReview(await reviewRestore(store)))}>
+            Restore Previous Inventory
+          </button>
+          {!available && <p>{reason}</p>}
+        </div>
       </>}
       {review && <>
         {'preview' in review ? <>
           <h3>Review stock changes</h3>
-          {recordMessages(review.preview.issues).map(message => <p key={message}>{message} (skipped)</p>)}
-          <div className="table-scroll"><table aria-label="Parsed CSV">
-            <thead><tr>{['Product Name', 'CP', 'Extra Cost %', 'Profit %', 'Reference Price', 'Quantity'].map(
-              label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-            <tbody>{review.preview.rows.map(row => <tr key={row.row}>
-              <td>{row.productName}</td>
-              <td>{row.pricing && rupees(row.pricing.cpPaise)}</td>
-              <td>{row.pricing?.extraCostPercent}</td>
-              <td>{row.pricing?.profitPercent}</td>
-              <td>{rupees(row.referencePricePaise)}</td>
-              <td>{row.quantity}</td>
-            </tr>)}</tbody>
-          </table></div>
+          {recordMessages(review.preview.issues).map(message => <p className="stock-issue" key={message}>{message} (skipped)</p>)}
+          <div className="record-scroll" role="region" aria-label="Stock preview" tabIndex={0}>
+            <table className="record-grid" aria-label="Parsed CSV">
+              <thead><tr>{['Product Name', 'CP', 'Extra Cost %', 'Profit %', 'Reference Price', 'Quantity'].map(
+                label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <tbody>{review.preview.rows.map(row => <tr key={row.row}>
+                <td>{row.productName}</td>
+                <td>{row.pricing && rupees(row.pricing.cpPaise)}</td>
+                <td>{row.pricing?.extraCostPercent}</td>
+                <td>{row.pricing?.profitPercent}</td>
+                <td>{rupees(row.referencePricePaise)}</td>
+                <td>{row.quantity}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
         </> : <>
           <h3>Restore stock from version {review.priorVersion}?</h3>
           <p>This replaces the entire inventory. Upload history remains.</p>
@@ -142,7 +153,7 @@ export function InventoryPanel({ store }: { store: InventoryStore }) {
         </button>
         <button disabled={busy} onClick={cancel}>Cancel</button>
       </>}
-      <p role="status">{message}</p>
+      <p className="stock-status" role="status">{message}</p>
     </section>
   )
 }

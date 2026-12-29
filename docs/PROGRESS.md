@@ -133,3 +133,24 @@ Staging-only acceptance: an admin manages exactly three Google UIDs; only one UI
 ## Owner-first release gate
 
 In the approved owner-first rollout, access/owner contains the UID of the single verified Google owner, while three-member mode requires exactly three verified, unique UIDs via ids with no two-owner configuration or placeholder accounts. Only an administrator may update configuration after approval, with no automatic enrollment. Separate production and staging project guards must remain enforced, only one active user may be enabled, data must not be copied between environments, and production deployment is prohibited until verified sign-in and staging acceptance are complete.
+
+## Approved residual reconciliation scope
+
+Documentation now records the corrected manual gross reconciliation scope. The basket is `{productId,productName,price,qty}` with effective integer-paise price and blank selected qty treated as `0` for search. Acceptance requires positive `guideNet - selectedSubtotal` diff ranking, `billTotals(diff).finalPaise/100` residual gross for the unchanged engine, and private remaining-stock copies that decrement only selected IDs. Effective edited prices stay private; same-ID merges retain price. Unselected fallback is prohibited; standalone no-selection nearest search may use all stock.
+
+Acceptance requires zero to bypass only negative mismatch, negative mismatch to remain preview-only, and observed misses to be ranked by absolute difference. Recheck merged exact net and whole-bill GST/final gross, never per-line GST. Preserve consent and original/reference prices, enforce 12 distinct IDs and availability, and use the shared atomic save service.
+
+Documentation-only implementation limits remain unchanged: no production, staging, code, test, or Git change is recorded here. The manual checklist must include a negative unselected-only match case and an edited-price case.
+
+## Pending Manual bill UI microtasks
+
+- Implement bordered two-row product cards on the Manual bill screen, with product name, available quantity and reference price above selection, plus editable quantity and selling price.
+- Add a compact sticky Manual bill summary through “Suggest remaining quantities” that always shows the live net target, subtotal and signed remaining amount.
+- Verify narrow Android/iOS and desktop layouts do not obscure inputs; retain validation and ensure preview performs no writes.
+
+## Pending scoped stock and bill UI checklist
+
+- [ ] Keep stock upload and restore visibly separate; provide a responsive, accessible parsed CSV table with diagnostics without changing its workflow.
+- [ ] Use bordered bill cards with semantic `thead`/`tbody`/`tfoot` for automatic previews, manual drafts, and history; show Product Name, Quantity, Selling Price, and pre-GST Value of goods (3%) (quantity × unit selling price).
+- [ ] Disclose reference price when selling price changes; show subtotal, CGST 1.5%, SGST 1.5%, signed round-off, and total.
+- [ ] Preserve the sticky summary, explicit approval, calculations, taxes, and no-match target handoff; make no logic changes.

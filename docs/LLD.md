@@ -25,3 +25,13 @@ The 7ef460c owner-only staging shell, worker transport, server-backed inventory 
 ## Secure production feature (local only)
 
 Atomic split across four writes; seven-day retention; AES-GCM offline export with isolated verification.
+
+## Manual gross residual implementation contract
+
+`manualGrossNet(grossRupees)` rounds exactly once with `roundHalfUp(grossRupees * 10000 / 103)` and never loops through tax rounding. The manual basket shape is `{productId,productName,price,qty}`; `price` is effective positive integer paise and blank `qty` is `0` only for search. `signedNetDiff = guideNetPaise - sum(quantity * effectiveSalePaise)`. Positive is guide minus selected subtotal; negative is mismatch; zero bypasses negative mismatch only and still requires exact whole-bill verification.
+
+Validated manual data retains `lineId` or `productId`, product name, original/reference unit paise, edited effective unit paise, quantity, customer consent, target gross paise and exact whole-bill tax fields. Merge duplicate IDs with summed qty and retain one effective price. Reject totals above 12 distinct lines or availability. Exclude only matching selected IDs and qty from private remaining-stock copies; use effective prices on private copies and never fall back to unselected IDs. Pass `billTotals(diff).finalPaise/100` to the unchanged gross engine for partial residual search, not a subtraction of rounded gross. A no-selection nearest search may use all stock.
+
+Rank observed misses only by absolute signed net diff. `limited` is not `exhausted`. Recheck merged exact net and whole-bill split GST/final gross, never per-line GST. Full inventory data remains available; zero stock is not selectable.
+
+The existing atomic service owns consent, session and version checks, appends the immutable operation receipt, advances the counter and deducts stock once. Automatic and manual branches share that save service only after independent branch validation. Explicit Save requires `signedNetDiff === 0` and exact verified final gross; negative mismatch and mismatched final gross remain preview-only.

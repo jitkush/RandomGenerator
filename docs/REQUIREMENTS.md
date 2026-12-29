@@ -88,3 +88,25 @@ Staging-only acceptance: an admin manages exactly three Google UIDs; only one UI
 ## Owner-first release gate
 
 In the approved owner-first rollout, access/owner contains the UID of the single verified Google owner, while three-member mode requires exactly three verified, unique UIDs via ids with no two-owner configuration or placeholder accounts. Only an administrator may update configuration after approval, with no automatic enrollment. Separate production and staging project guards must remain enforced, only one active user may be enabled, data must not be copied between environments, and production deployment is prohibited until verified sign-in and staging acceptance are complete.
+
+## Approved gross residual reconciliation
+
+Manual gross entry may reconcile every positive-stock product in the full inventory, not only stock-availability subsets. Convert the entered whole-rupee gross once to a net guide by rounding `gross rupees * 10000 / 103` half up to paise. Treat signed net difference as `guide net - sum(quantity * effective sale price)`; zero difference has no automatic mismatch. A partial selection calls the unchanged gross candidate engine through an adapter, using the rounded residual net and the remaining stock. Include GST in the residual gross and verify exact tax and final gross.
+
+The manual basket is an array of `{productId,productName,price,qty}`. `price` is the effective positive integer paise used for the line; `qty` may be blank while selected and is interpreted as `0` for search. Merge repeated product IDs by summing qty and retain the effective price; never exceed 12 distinct IDs or available stock, and expose zero-stock items separately in the full list.
+
+Signed net difference is positive only when `guideNet - selectedSubtotal` is positive. For a partial selection, subtract only selected quantities for the matching selected IDs from remaining stock; never use a stock fallback for unselected IDs. Use private copies of remaining inventory and effective edited prices, and pass `billTotals(diff).finalPaise/100` to the unchanged gross engine as gross engine input, never a rounded-gross subtraction. For a standalone no-selection preview, the nearest search may use all positive stock.
+
+Rank only observed misses by absolute signed net difference; nearest means the smallest absolute observed miss. A negative difference is a mismatch, and a zero difference bypasses the negative mismatch but still requires exact merged net and whole-bill GST/final-gross verification. Never check GST per line. A positive diff may return partial residual candidates; no unselected-only fallback is allowed.
+
+Distinguish `limited` search from `exhausted`; only exhaustion proves no candidate under the selected branch. Allow effective positive-paise price edits only on selected lines, with one explicit consent state per validated manual preview. Save requires zero signed net difference, exact merged net, exact verified whole-bill split taxes and final gross, fresh stock and the shared atomic save service. Mismatches remain preview-only. Preserve per-line original/reference price, edited price, consent, target gross and exact whole-bill tax fields.
+
+## Manual bill screen UI
+
+Apply these requirements only to the Manual bill screen. Show each product in a bordered, two-row card: product name, available quantity and reference price above its selection control; provide editable quantity and selling price. Keep a compact sticky summary from “Manual bill” through “Suggest remaining quantities” with the live net target, subtotal and signed remaining amount always visible. Support narrow Android and iOS screens as well as desktop without obscuring inputs. Preserve existing validation, and keep preview read-only with no writes.
+
+## Scoped stock and bill UI
+
+Keep stock upload and restore as separate, clearly identified flows. Make the parsed CSV preview a responsive, accessible table named `Parsed CSV`, with row diagnostics and the existing preview, validation, and explicit-approval workflow unchanged.
+
+Render automatic previews, manual drafts, and bill history in bordered bill cards using semantic tables with `thead`, `tbody`, and `tfoot`. Show Product Name, Quantity, Selling Price, and Value of goods (3%) (quantity × unit selling price before GST). When selling price differs from reference price, disclose the reference price and the change. The footer shows subtotal, CGST 1.5%, SGST 1.5%, signed round-off, and total. Preserve the sticky manual summary and explicit approval; do not change calculations, add taxes, or alter no-match target handoff.
