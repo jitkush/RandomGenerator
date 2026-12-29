@@ -29,7 +29,7 @@ async function openManualPanel(store: MemoryInventory) {
   return screen.findByLabelText(/Gross target \(₹, including GST\)/)
 }
 
-const total = (label: string) => screen.getByText(label, { exact: true }).nextElementSibling
+const total = (label: string) => screen.getByText(label, { exact: true, selector: 'dt' }).nextElementSibling
 
 describe('manual billing panel', () => {
   it('shows product information and labeled controls in separate rows', async () => {
@@ -117,6 +117,10 @@ describe('manual billing panel', () => {
 
     const consent = screen.getByRole('checkbox', { name: /Customer agreed to the edited prices/ })
     const save = screen.getByRole('button', { name: 'Approve and save manual bill' })
+    const preview = screen.getByRole('table', { name: 'Manual preview' })
+    expect(within(preview).getByRole('row', {
+      name: 'Alpha 4 ₹25.00 Reference ₹10.00 ₹100.00',
+    })).toBeInTheDocument()
     expect(total('Remaining')).toHaveTextContent('₹0.00')
     expect(consent).not.toBeChecked()
     expect(save).toBeDisabled()

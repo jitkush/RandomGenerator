@@ -1,3 +1,4 @@
+import { BillTable } from '../BillTable'
 import { useEffect, useRef, useState } from 'react'
 import './manualPanel.css'
 import type { InventoryStore, Inventory } from '../stock-upload/inventoryStore'
@@ -117,8 +118,7 @@ export function ManualPanel({store}:{store:InventoryStore}) {
         }}>Suggest remaining quantities</button>
       </div>
       {valid && <>
-        <p className="manual-tax">CGST {money(review.bill.cgstPaise)} · SGST {money(review.bill.sgstPaise)} ·
-          Round-off {money(review.bill.roundOffPaise)} · Total {money(review.bill.finalPaise)}</p>
+        <div className="bill-card"><BillTable label="Manual preview" bill={review.bill} /></div>
         {result && <div ref={suggestions} className="manual-options">
           <p>{result.status==='limited'?'Search incomplete. ':''}{result.options.some(o=>o.diff===0n)?'Exact net match available.':'Closest observed options.'}
             {!result.options.length && ' No additions found. Edit the basket.'}</p>

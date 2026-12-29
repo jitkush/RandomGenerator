@@ -32,8 +32,11 @@ describe('manual billing', () => {
 
     fireEvent.change(screen.getByLabelText(/Gross target/i), { target: { value: '103' } })
     fireEvent.click(screen.getByRole('button', { name: 'Preview bill' }))
-    expect(await screen.findByText(/Alpha · 10 × ₹10\.00/)).toBeInTheDocument()
-    expect(screen.getByText(/Total ₹103\.00/)).toBeInTheDocument()
+    const automaticPreview = await screen.findByRole('table', { name: 'Option 1' })
+    expect(within(automaticPreview).getByRole('row', { name: 'Alpha 10 ₹10.00 ₹100.00' })).toBeInTheDocument()
+    expect(within(automaticPreview).getByRole('row', { name: 'CGST 1.5% ₹1.50' })).toBeInTheDocument()
+    expect(within(automaticPreview).getByRole('row', { name: 'SGST 1.5% ₹1.50' })).toBeInTheDocument()
+    expect(within(automaticPreview).getByRole('row', { name: 'Total ₹103.00' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     fireEvent.click(screen.getByRole('button', { name: 'Manual bill' }))
@@ -42,6 +45,11 @@ describe('manual billing', () => {
     fireEvent.click(alpha)
     const alphaPanel = alpha.closest('fieldset')!
     fireEvent.change(within(alphaPanel).getByLabelText('Quantity'), { target: { value: '10' } })
+    const manualPreview = await screen.findByRole('table', { name: 'Manual preview' })
+    expect(within(manualPreview).getByRole('row', { name: 'Alpha 10 ₹10.00 ₹100.00' })).toBeInTheDocument()
+    expect(within(manualPreview).getByRole('row', { name: 'CGST 1.5% ₹1.50' })).toBeInTheDocument()
+    expect(within(manualPreview).getByRole('row', { name: 'SGST 1.5% ₹1.50' })).toBeInTheDocument()
+    expect(within(manualPreview).getByRole('row', { name: 'Total ₹103.00' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Approve and save manual bill' }))
 
     expect(await screen.findByText('Saved bill #1')).toBeInTheDocument()

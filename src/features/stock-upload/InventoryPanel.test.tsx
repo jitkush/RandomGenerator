@@ -41,7 +41,7 @@ it('only explicit approval appears in bill history', async () => {
   await click('Preview sample CSV')
   await screen.findByText('Review stock changes')
   await click('Back up and apply')
-  await screen.findByText('Sample inventory applied.')
+  await screen.findByText('Inventory applied.')
   page.rerender(<BillPanel store={store} />)
   fireEvent.change(screen.getByLabelText(/Gross target/), { target: { value: '21' } })
   await click('Preview bill')
@@ -57,7 +57,7 @@ it('only explicit approval appears in bill history', async () => {
 })
 
 async function selectCsv(rows: string) {
-  const input = screen.getByLabelText(/Preview a synthetic CSV/)
+  const input = screen.getByLabelText(/Choose stock CSV/)
   await waitFor(() => expect(input).toBeEnabled())
   const data = new TextEncoder().encode('productName,quantity,cp,extraCostPercent,profitPercent\n' + rows)
   const file = new File([data], 'inventory.csv', { type: 'text/csv' })
@@ -72,6 +72,7 @@ it('shows parsed accepted rows in source order and applies valid rows only after
   await selectCsv('Tea?,3,20,0,0\n\nCoffee,1,3,0,0\nRice,,2,,\n,2,1,,')
   await screen.findByText('Review stock changes')
   const table = screen.getByRole('table', { name: 'Parsed CSV' })
+  expect(screen.getByRole('region', { name: 'Stock preview' })).toHaveAttribute('tabindex', '0')
   expect(table.textContent).toContain('Product Name')
   expect(table.textContent).toContain('CP')
   expect(table.textContent).toContain('Extra Cost %')
@@ -85,7 +86,7 @@ it('shows parsed accepted rows in source order and applies valid rows only after
   ])
   expect((await store.read()).version).toBe(0)
   await click('Back up and apply')
-  await screen.findByText('Sample inventory applied.')
+  await screen.findByText('Inventory applied.')
   expect((await store.read()).master).toMatchObject([
     {
       productName: 'Tea?', normalizedName: 'tea?', quantity: 3,
@@ -116,7 +117,7 @@ it('persists approved pricing and reference-price mappings through a fresh panel
   await screen.findByText('Review stock changes')
   expect((await store.read()).master).toEqual([])
   await click('Back up and apply')
-  await screen.findByText('Sample inventory applied.')
+  await screen.findByText('Inventory applied.')
   expect((await store.read()).master).toMatchObject([{
     productName: 'Tea', normalizedName: 'tea', quantity: 2,
     referencePricePaise: 13144, pricing: {

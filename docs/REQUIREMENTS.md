@@ -104,3 +104,9 @@ Distinguish `limited` search from `exhausted`; only exhaustion proves no candida
 ## Manual bill screen UI
 
 Apply these requirements only to the Manual bill screen. Show each product in a bordered, two-row card: product name, available quantity and reference price above its selection control; provide editable quantity and selling price. Keep a compact sticky summary from “Manual bill” through “Suggest remaining quantities” with the live net target, subtotal and signed remaining amount always visible. Support narrow Android and iOS screens as well as desktop without obscuring inputs. Preserve existing validation, and keep preview read-only with no writes.
+
+## Scoped stock and bill UI
+
+Keep stock upload and restore as separate, clearly identified flows. Make the parsed CSV preview a responsive, accessible table named `Parsed CSV`, with row diagnostics and the existing preview, validation, and explicit-approval workflow unchanged.
+
+Render automatic previews, manual drafts, and bill history in bordered bill cards using semantic tables with `thead`, `tbody`, and `tfoot`. Show Product Name, Quantity, Selling Price, and Value of goods (3%) (quantity × unit selling price before GST). When selling price differs from reference price, disclose the reference price and the change. The footer shows subtotal, CGST 1.5%, SGST 1.5%, signed round-off, and total. Preserve the sticky manual summary and explicit approval; do not change calculations, add taxes, or alter no-match target handoff.
