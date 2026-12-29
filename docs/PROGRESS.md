@@ -147,3 +147,10 @@ Documentation-only implementation limits remain unchanged: no production, stagin
 - Implement bordered two-row product cards on the Manual bill screen, with product name, available quantity and reference price above selection, plus editable quantity and selling price.
 - Add a compact sticky Manual bill summary through “Suggest remaining quantities” that always shows the live net target, subtotal and signed remaining amount.
 - Verify narrow Android/iOS and desktop layouts do not obscure inputs; retain validation and ensure preview performs no writes.
+
+## Pending scoped stock and bill UI checklist
+
+- [ ] Keep stock upload and restore visibly separate; provide a responsive, accessible parsed CSV table with diagnostics without changing its workflow.
+- [ ] Use bordered bill cards with semantic `thead`/`tbody`/`tfoot` for automatic previews, manual drafts, and history; show Product Name, Quantity, Selling Price, and pre-GST Value of goods (3%) (quantity × unit selling price).
+- [ ] Disclose reference price when selling price changes; show subtotal, CGST 1.5%, SGST 1.5%, signed round-off, and total.
+- [ ] Preserve the sticky summary, explicit approval, calculations, taxes, and no-match target handoff; make no logic changes.

@@ -1,0 +1,112 @@
+.workspace .stock-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: 1rem;
+}
+.stock-heading h2, .stock-block h3 { margin: 0; }
+.stock-heading span {
+  background: #edf3fa;
+  color: #274e75;
+  padding: .3rem .7rem;
+  border-radius: 1rem;
+  font-size: .875rem;
+}
+.stock-block {
+  border: 1px solid #c3d1e0;
+  border-radius: .65rem;
+  padding: 1rem;
+  margin-top: 1rem;
+}
+.stock-block p { color: #44556a; margin: .375rem 0 .75rem; }
+.stock-block p:last-child { margin-bottom: 0; }
+.stock-block a { color: #174977; text-underline-offset: .2em; }
+.stock-block .stock-file {
+  padding: .875rem;
+  background: #f4f8fc;
+  border: 1px dashed #93abc1;
+  border-radius: .5rem;
+  font-weight: 600;
+  margin: 1rem 0;
+}
+.stock-file input { display: block; width: 100%; margin-top: .5rem; font-weight: 400; }
+.stock-file input::file-selector-button {
+  border: 0;
+  border-radius: .375rem;
+  color: white;
+  background: #174977;
+  padding: .625rem;
+  margin-right: .625rem;
+  font: inherit;
+  min-height: 44px;
+  cursor: pointer;
+}
+.workspace .stock-block button:enabled:first-of-type {
+  color: #174977;
+  background: white;
+  margin: .65rem 0 0;
+}
+.stock-issue, .stock-status:not(:empty) {
+  white-space: pre-line;
+  padding: .75rem;
+  border-left: .25rem solid #406691;
+  background: #f1f6fc;
+}
+.stock-issue { background: #fff6df; border-color: #aa670e; color: #754508; }
+.stock-status:empty { margin: 0; }
+.record-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block: .85rem;
+}
+.record-scroll:focus-visible, .stock-panel :focus-visible {
+  outline: 2px solid #15649c;
+  outline-offset: 2px;
+}
+.workspace .record-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.workspace .record-grid :is(td,th) {
+  padding: .65rem .7rem;
+  border: 1px solid #b6c6d7;
+  text-align: right;
+  vertical-align: middle;
+}
+.workspace .record-grid thead th {
+  background: #edf3f9;
+  color: #213d5a;
+  font-size: .875rem;
+  line-height: 1.3;
+}
+.workspace .record-grid tbody tr:nth-child(even) { background: #f8fafc; }
+.workspace .record-grid :is(thead, tbody) tr > :first-child {
+  text-align: left;
+  min-width: 7rem;
+  overflow-wrap: anywhere;
+}
+.workspace .record-grid td:not(:first-child) { white-space: nowrap; }
+main:has(.stock-panel) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 560px) {
+  main:has(.stock-panel) { padding-inline: .5rem; }
+  .workspace .stock-panel, .stock-block { padding: .75rem; }
+  .workspace .record-grid :is(td,th) { padding: .5rem; }
+}
+
+main:has(.bill-card) { grid-template-columns: minmax(0, 1fr); }
+.workspace .bill-card {
+  min-width: 0;
+  border: 1px solid #acbfd3;
+  border-radius: .65rem;
+  padding: 0 .75rem;
+  margin-block: 1rem;
+  background: white;
+}
+.bill-card button { margin-bottom: .85rem; }
+.bill-card small { display: block; color: #475d75; }
+.bill-card tbody th { font-weight: 500; }
+.bill-card tfoot td { white-space: nowrap; }
+.bill-card tfoot tr:last-child { background: #e3effa; font-weight: 700; }

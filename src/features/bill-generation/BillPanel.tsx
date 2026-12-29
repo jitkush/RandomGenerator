@@ -1,27 +1,9 @@
+import { BillTable } from '../BillTable'
 import { ManualPanel } from '../manual-billing/ManualPanel'
 import { workerSearch } from './workerSearch'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { InventoryStore, SavedBill } from '../stock-upload/inventoryStore'
-import type { Candidate } from './billValidation'
 import { resolveBill, reviewBills } from './billFlow'
-
-function money(amount: bigint) {
-  const value = amount < 0n ? -amount : amount
-  return (amount < 0n ? '-' : '') + '₹' + (value / 100n) + '.' + String(value % 100n).padStart(2, '0')
-}
-
-function Details({ bill }: { bill: Candidate }) {
-  return <>
-    <ul>{bill.lines.map(line => <li key={line.id}>
-      {line.productName} · {line.quantity} × {money(line.lineTotalPaise / BigInt(line.quantity))}
-      {' = '}{money(line.lineTotalPaise)}
-      {line.lineTotalPaise !== BigInt(line.referencePricePaise) * BigInt(line.quantity) &&
-        <> (reference {money(BigInt(line.referencePricePaise))})</>}
-    </li>)}</ul>
-    <p>Subtotal {money(bill.subtotalPaise)} · CGST {money(bill.cgstPaise)} · SGST {money(bill.sgstPaise)}
-      {' · '}Round-off {money(bill.roundOffPaise)} · <strong>Total {money(bill.finalPaise)}</strong></p>
-  </>
-}
 
 type Option = Awaited<ReturnType<typeof reviewBills>>['options'][number]
 
@@ -75,8 +57,8 @@ export function BillPanel({ store }: { store: InventoryStore }) {
       </fieldset>
     </form>}
     <p role="status">{message}</p>
-    {options.map((option, i) => <article key={option.id}>
-      <Details bill={option.bill} />
+    {options.map((option, i) => <article className="bill-card" key={option.id}>
+      <BillTable label={"Option " + (i + 1)} bill={option.bill} />
       <button disabled={busy} onClick={() => save(option)}>Approve and save option {i + 1}</button>
     </article>)}
     {!!options.length && <button disabled={busy} onClick={() => { setOptions([]); setMessage('Cancelled.') }}>Cancel</button>}
@@ -97,9 +79,9 @@ export function BillHistory({ store }: { store: InventoryStore }) {
     <h2>Bill History</h2>
     <p>Last seven days · Issue GST invoices separately.</p>
     <p role="status">{status}</p>
-    {rows.map(row => <article key={row.number}>
+    {rows.map(row => <article className="bill-card" key={row.number}>
       <h3>Bill #{row.number} · {new Date(row.savedAt).toLocaleString()}</h3>
-      <Details bill={row.content} />
+      <BillTable label={"Bill #" + row.number} bill={row.content} />
     </article>)}
   </section>
 }
