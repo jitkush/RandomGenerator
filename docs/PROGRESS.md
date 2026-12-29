@@ -141,3 +141,9 @@ Documentation now records the corrected manual gross reconciliation scope. The b
 Acceptance requires zero to bypass only negative mismatch, negative mismatch to remain preview-only, and observed misses to be ranked by absolute difference. Recheck merged exact net and whole-bill GST/final gross, never per-line GST. Preserve consent and original/reference prices, enforce 12 distinct IDs and availability, and use the shared atomic save service.
 
 Documentation-only implementation limits remain unchanged: no production, staging, code, test, or Git change is recorded here. The manual checklist must include a negative unselected-only match case and an edited-price case.
+
+## Pending Manual bill UI microtasks
+
+- Implement bordered two-row product cards on the Manual bill screen, with product name, available quantity and reference price above selection, plus editable quantity and selling price.
+- Add a compact sticky Manual bill summary through “Suggest remaining quantities” that always shows the live net target, subtotal and signed remaining amount.
+- Verify narrow Android/iOS and desktop layouts do not obscure inputs; retain validation and ensure preview performs no writes.

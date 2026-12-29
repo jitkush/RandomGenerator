@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import './manualPanel.css'
 import type { InventoryStore, Inventory } from '../stock-upload/inventoryStore'
 import { resolveBill } from '../bill-generation/billFlow'
 import { assess, complete, manualApproval, type Selection, type PickLine } from './manual'
@@ -27,6 +28,20 @@ export function ManualPanel({store}:{store:InventoryStore}) {
     store.read().then(s=>{ if(active) setState(s) }).catch(()=>setMessage('Cannot load stock. Reopen manual billing.'))
     return ()=>{active=false}
   },[store])
+  const summary = useRef<HTMLDivElement>(null)
+  const suggestions = useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    const header = summary.current
+    if (!header || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(()=>{
+      header.parentElement?.style.setProperty('--summary-height', header.offsetHeight + 'px')
+    })
+    observer.observe(header)
+    return ()=>observer.disconnect()
+  },[state])
+  useEffect(()=>{
+    if (result) suggestions.current?.scrollIntoView?.({block:'nearest'})
+  },[result])
   if (!state) return <p role="status">{message || 'Loading stock…'}</p>
   const before = state
   const gross = Number(target)
@@ -73,21 +88,38 @@ export function ManualPanel({store}:{store:InventoryStore}) {
     } catch(e) { setMessage(e instanceof Error ? e.message : 'Save unconfirmed. Retry the same approval.') }
     finally { setBusy(false) }
   }
-  return <section>
-    <h3>Manual bill</h3>
-    <fieldset disabled={busy || !!pending}>
-      <label>Gross target (₹, including GST) <input type="number" min="1" value={target}
-        onChange={e=>{reset();setTarget(e.target.value)}} /></label>
-      {typeof review === 'string' ? <p>{review}</p> : <>
-        <p aria-live="polite">Net target {money(review.net)} · Subtotal {money(review.bill.subtotalPaise)} ·
-          Remaining (target minus subtotal) {money(review.diff)}</p>
-        <p>CGST {money(review.bill.cgstPaise)} · SGST {money(review.bill.sgstPaise)} ·
-          Round-off {money(review.bill.roundOffPaise)} · Total {money(review.bill.finalPaise)}</p>
-        <button disabled={review.diff<=0n} onClick={()=>{
+  const valid = typeof review !== 'string'
+  return <section className="manual-panel">
+    <fieldset disabled={busy || !!pending} onFocus={event=>{
+      const header = summary.current
+      const control = event.target
+      if (header && !header.contains(control) &&
+          control.getBoundingClientRect().top < header.getBoundingClientRect().bottom) {
+        control.scrollIntoView?.({ block:'start' })
+      }
+    }}>
+      <div className="manual-summary" ref={summary}>
+        <div className="manual-heading">
+          <h3>Manual bill</h3>
+          <label>Gross target <span className="manual-unit">(₹, including GST)</span>
+            <input type="number" min="1" value={target} onChange={e=>{reset();setTarget(e.target.value)}} />
+          </label>
+        </div>
+        <dl aria-live="polite" className="manual-totals">
+          <div><dt>Net target</dt><dd>{valid ? money(review.net) : '—'}</dd></div>
+          <div><dt>Subtotal</dt><dd>{valid ? money(review.bill.subtotalPaise) : '—'}</dd></div>
+          <div><dt>Remaining</dt><dd>{valid ? money(review.diff) : '—'}</dd></div>
+        </dl>
+        {!valid && <div role="alert">{review}</div>}
+        <button disabled={!valid || review.diff<=0n} onClick={()=>{
           try {setResult(complete(before,gross,picks))}
           catch {setMessage('Could not search. Check stock and target.')}
         }}>Suggest remaining quantities</button>
-        {result && <div>
+      </div>
+      {valid && <>
+        <p className="manual-tax">CGST {money(review.bill.cgstPaise)} · SGST {money(review.bill.sgstPaise)} ·
+          Round-off {money(review.bill.roundOffPaise)} · Total {money(review.bill.finalPaise)}</p>
+        {result && <div ref={suggestions} className="manual-options">
           <p>{result.status==='limited'?'Search incomplete. ':''}{result.options.some(o=>o.diff===0n)?'Exact net match available.':'Closest observed options.'}
             {!result.options.length && ' No additions found. Edit the basket.'}</p>
           {result.options.map((o,i)=><p key={i}>
@@ -101,14 +133,21 @@ export function ManualPanel({store}:{store:InventoryStore}) {
       {before.master.map(row=>{
         const d=draft[row.id] ?? {}
         const edit=(change:Draft[string])=>{reset();setDraft({...draft,[row.id]:{...d,...change}})}
-        return <fieldset key={row.id} disabled={!row.quantity}>
-          <legend>{row.productName} · {row.quantity} available · Reference {money(BigInt(row.referencePricePaise))}</legend>
-          <label><input type="checkbox" checked={!!d.selected}
-            onChange={e=>edit({selected:e.target.checked,qty:'',price:''})}/> Select {row.productName}</label>
-          <label>Quantity <input type="number" min="1" max={row.quantity} value={d.qty??''}
-            onChange={e=>edit({selected:true,qty:e.target.value})}/></label>
-          <label>Selling price (₹) <input inputMode="decimal" placeholder={money(BigInt(row.referencePricePaise)).slice(1)}
-            value={d.price??''} onChange={e=>edit({selected:true,price:e.target.value})}/></label>
+        return <fieldset className="product-card" aria-label={row.productName} key={row.id} disabled={!row.quantity}>
+          <div className="product-info">
+            <strong>{row.productName}</strong>
+            <span>Available <b>{row.quantity}</b></span>
+            <span>Reference price <b>{money(BigInt(row.referencePricePaise))}</b></span>
+          </div>
+          <div className="product-inputs">
+            <label className="product-select"><input type="checkbox" checked={!!d.selected}
+              aria-label={'Select '+row.productName}
+              onChange={e=>edit({selected:e.target.checked,qty:'',price:''})}/> Select</label>
+            <label>Quantity <input type="number" min="1" max={row.quantity} value={d.qty??''}
+              onChange={e=>edit({selected:true,qty:e.target.value})}/></label>
+            <label>Selling price (₹) <input inputMode="decimal" placeholder={money(BigInt(row.referencePricePaise)).slice(1)}
+              value={d.price??''} onChange={e=>edit({selected:true,price:e.target.value})}/></label>
+          </div>
         </fieldset>
       })}
       {typeof review!=='string' && review.changed && <label><input type="checkbox" checked={consent}
