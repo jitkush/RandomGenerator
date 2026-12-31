@@ -112,21 +112,23 @@ it('blocks approval even when a missing field precedes a blocking value on the s
 it('persists approved pricing and reference-price mappings through a fresh panel view', async () => {
   const store = new MemoryInventory()
   const page = render(<InventoryPanel store={store} />)
-  await selectCsv('Tea,2,100,6,24')
+  await selectCsv('"Tea, ""Gold""",2,100,6,24')
   await screen.findByRole('table', { name: 'Parsed CSV' })
   await screen.findByText('Review stock changes')
+  expect(screen.getByRole('table', { name: 'Parsed CSV' }).textContent).toContain('Tea, "Gold"')
+  expect(screen.getByRole('table', { name: 'Parsed CSV' }).textContent).toContain('131.00')
   expect((await store.read()).master).toEqual([])
   await click('Back up and apply')
   await screen.findByText('Inventory applied.')
   expect((await store.read()).master).toMatchObject([{
-    productName: 'Tea', normalizedName: 'tea', quantity: 2,
-    referencePricePaise: 13144, pricing: {
+    productName: 'Tea, "Gold"', normalizedName: 'tea, "gold"', quantity: 2,
+    referencePricePaise: 13100, pricing: {
       cpPaise: 10000, extraCostPercent: '6', profitPercent: '24',
     },
   }])
   page.rerender(<InventoryPanel store={store} />)
   await screen.findByText('Inventory version 1')
   expect((await store.read()).master[0]).toMatchObject({
-    referencePricePaise: 13144, pricing: { cpPaise: 10000 },
+    referencePricePaise: 13100, pricing: { cpPaise: 10000 },
   })
 })

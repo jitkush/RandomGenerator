@@ -30,7 +30,9 @@ export function referencePrice(p: Pricing) {
   // Even a one-paisa basis would overflow with 19 significant whole digits.
   if ([p.extraCostPercent, p.profitPercent].some(rate => rate.split('.')[0].length > 18)) return NaN
   const result = increase(increase(BigInt(p.cpPaise), p.extraCostPercent), p.profitPercent)
-  return result <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(result) : NaN
+  const fraction = result % 100n
+  const rounded = result - fraction + (fraction < 50n ? 0n : fraction < 60n ? 50n : 100n)
+  return rounded > 0n && rounded <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(rounded) : NaN
 }
 
 export function formatPrice(value: number) {

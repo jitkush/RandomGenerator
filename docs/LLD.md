@@ -2,7 +2,9 @@
 
 Output accepted physical rows in order with the bordered columns `Product Name | CP | Extra Cost % | Profit % | Reference Price | Quantity`. Read strict UTF-8, including BOM and quoted Unicode; reject replacement characters and control-character corruption, and preserve literal `?` characters.
 
-## Active staging rollback
+## Historical staging rollback details
+
+The rollback's no-markup and no-reference-rounding rule is superseded for CP-priced uploads by the active pricing contract in [REQUIREMENTS.md](REQUIREMENTS.md).
 
 Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.
 
