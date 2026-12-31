@@ -4,7 +4,9 @@ Accept exactly the five required CSV headers `productName`, `quantity`, `cp`, `e
 
 Quantity must be a positive safe integer. Skip incomplete rows with diagnostics, but any nonblank invalid value blocks approval of the entire upload. Require at least one accepted row and explicit user consent before applying changes.
 
-Calculate reference price by applying extra cost, then profit markup, rounding half up to paise after each step before applying the next. For example, CP ₹100 with 6% extra cost and 24% profit produces 13,144 paise.
+Calculate `referencePrice` by applying extra cost to CP, rounding half up to paise, then applying profit and rounding half up to paise. Round the resulting paise amount to a whole rupee using these final two digits: 00–49 round down, 50–59 round to 50 paise, and 60–99 round up to the next whole rupee. Do not apply a separate rule to prices ending in 8 or 9. Reject a zero or unsafe final result. For example, CP ₹100 with 6% extra cost and 24% profit produces 13,100 paise.
+
+Existing priced stock and its backups may contain reference prices calculated under an earlier rounding policy. Revalidate those values against this contract and surface discrepancies as conflicts for explicit resolution; do not silently reprice stored stock or backups. This approval authorizes no migration and does not change the treatment of legacy entries without a usable CP basis.
 
 Identify stock by normalized product name, reference price in paise, and CP in paise only. Percentage rates are metadata, not identity. Merge matching rows even when their rates differ, retaining existing metadata on a match and the first accepted row's metadata for a new key. Different CP values remain separate. Legacy entries without a usable CP basis remain usable and separate from priced entries. Preserve `normalizedName`, `productName`, `id`, `quantity`, `lastApprovedBill`, and `referencePricePaise` mappings.
 

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { inventoryKey } from '../../domain/inventory'
 import { parseInventoryCsv } from './inventory'
+import { previewCsv } from './csvPreview'
 
 const header = 'productName,quantity,cp,extraCostPercent,profitPercent\n'
 const parse = (body: string) => parseInventoryCsv(header + body)
@@ -13,30 +14,47 @@ it('parses exact required columns in any order and returns canonical pricing met
     productName: 'चाय, "Red"?',
     normalizedName: 'चाय, "red"?',
     quantity: 2,
-    referencePricePaise: 13144,
+    referencePricePaise: 13100,
     pricing: { cpPaise: 10000, extraCostPercent: '6', profitPercent: '24' },
   }])
 })
 
-it('rounds half up after each pricing step', () => {
-  const result = parse('Half,1,0.03,50,0\nIntermediateRounding,1,0.03,50,100')
-  expect(result.rows.map(row => row.referencePricePaise)).toEqual([5, 10])
-  expect(result.rows.map(row => row.pricing)).toEqual([
-    { cpPaise: 3, extraCostPercent: '50', profitPercent: '0' },
-    { cpPaise: 3, extraCostPercent: '50', profitPercent: '100' },
-  ])
-})
-
-it('accepts the largest safe CP paise value and rejects the next paisa', () => {
-  const result = parse('Max,1,90071992547409.91,0,0\nNext,1,90071992547409.92,0,0')
-  expect(result.rows).toMatchObject([{
-    pricing: { cpPaise: Number.MAX_SAFE_INTEGER },
-    referencePricePaise: Number.MAX_SAFE_INTEGER,
-  }])
+it('rejects a zero rounded reference price but accepts a tiny result at 50 paise', () => {
+  const result = parse('Zero,1,0.01,0,0\nFiftyPaise,1,0.01,4900,0')
+  expect(result.rows).toMatchObject([{ productName: 'FiftyPaise', referencePricePaise: 50 }])
   expect(result.issues).toContainEqual(expect.objectContaining({
-    row: 3, kind: 'invalid', field: 'cp',
+    row: 2, kind: 'invalid', field: 'referencePrice',
   }))
   expect(result.eligibleForApproval).toBe(false)
+})
+
+it('rejects unsafe rounded prices and CP while accepting the largest safe rounded result', () => {
+  const result = parse('Safe,1,90071992547409.00,0,0\nRoundedOverflow,1,90071992547409.91,0,0\nNext,1,90071992547409.92,0,0')
+  expect(result.rows).toMatchObject([{
+    pricing: { cpPaise: Number.MAX_SAFE_INTEGER - 91 },
+    referencePricePaise: Number.MAX_SAFE_INTEGER - 91,
+  }])
+  expect(result.issues).toContainEqual(expect.objectContaining({
+    row: 3, kind: 'invalid', field: 'referencePrice',
+  }))
+  expect(result.issues).toContainEqual(expect.objectContaining({
+    row: 4, kind: 'invalid', field: 'cp',
+  }))
+  expect(result.eligibleForApproval).toBe(false)
+})
+
+it('previews a quoted CSV product using its rounded reference price without writing stock', async () => {
+  const bytes = new TextEncoder().encode(
+    'productName,quantity,cp,extraCostPercent,profitPercent\n"Tea, ""Gold""",2,100,6,24',
+  ).buffer
+  const context = { version: 'v1', history: [], master: [] }
+  const result = await previewCsv(bytes, context, () => 'new')
+  expect(result).toMatchObject({
+    eligibleForApproval: true,
+    rows: [{ productName: 'Tea, "Gold"', normalizedName: 'tea, "gold"', referencePricePaise: 13100 }],
+    changes: [{ status: 'new', item: { productName: 'Tea, "Gold"', referencePricePaise: 13100 } }],
+  })
+  expect(context.master).toEqual([])
 })
 
 it('uses normalized name, reference paise and CP paise as identity, not percentages', () => {

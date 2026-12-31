@@ -1,8 +1,12 @@
 # Pricing Algorithm
 
-Apply extra cost, then markup; round half-up to paise after each stage, with no other rounding. For CP 100, extra cost 6%, and profit 24%, the result is 13144 paise.
+Apply extra cost to CP and round half-up to paise. Apply profit to that rounded amount and round half-up to paise. Then round that result to a whole rupee: final paise 00–49 round down, 50–59 round to 50 paise, and 60–99 round up. Do not apply a special rule to unit digits 8 or 9. Reject a zero or unsafe final result. For CP 100, extra cost 6%, and profit 24%, the result before the final whole-rupee rounding is 13144 paise and the reference price is 13100 paise.
 
-## Active staging rollback
+Previously priced stock and backups can disagree with this policy. Revalidate and surface discrepancies for explicit resolution; never silently reprice existing stock or backups. No migration is authorized, and legacy entries without a usable CP basis remain unchanged.
+
+## Historical staging rollback details
+
+The rollback's no-markup and no-reference-rounding rule is superseded for CP-priced uploads by the active pricing contract above.
 
 Restore 4f90a9e business behavior. CSV uses productName,quantity,referencePrice in rupees. Merge by normalized name and exact paise. No cost markup, reference rounding, automatic price suggestions or staged single-unit passes. Search regular stock first, then at most two scarce units only after proven zero matches. Keep exact split GST and natural round-off. Manual changes require one selected line, explicit agreement and a signed 50 or 100 paise change per unit. Never save without explicit approval.
 
