@@ -15,7 +15,7 @@ function input(body = 'Tea,2,10,0,10', master: StockItem[] = [tea]): PreviewInpu
 }
 
 it('consolidates identity matches, separates a different CP and preserves untouched stock and history', () => {
-  const other = { ...tea, id: 'B', referencePricePaise: 999, pricing: {
+  const other = { ...tea, id: 'B', referencePricePaise: 1000, pricing: {
     cpPaise: 999, extraCostPercent: '0', profitPercent: '0',
   } }
   const request = input(' TEA ,2,10,0,10\ntea,3,10,10,0\nTea,4,10.01,0,0\nTEA,1,10.01,0,0\nMilk,,2,0,0', [tea, other])
@@ -29,7 +29,7 @@ it('consolidates identity matches, separates a different CP and preserves untouc
         item: { ...tea, quantity: 11, pricing: tea.pricing } },
       { status: 'unchanged', before: 6, added: 0, after: 6, item: other },
       { status: 'new', before: 0, added: 5, after: 5, item: { id: 'N1', lastApprovedBill: null,
-        referencePricePaise: 1001, quantity: 5, pricing: { cpPaise: 1001,
+        referencePricePaise: 1000, quantity: 5, pricing: { cpPaise: 1001,
           extraCostPercent: '0', profitPercent: '0' } } },
     ] })
   expect(result.changes[2].item).not.toHaveProperty('row')

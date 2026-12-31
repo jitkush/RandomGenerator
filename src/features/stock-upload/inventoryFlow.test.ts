@@ -199,15 +199,16 @@ it('keeps the pricing result identical in persisted stock and the bill engine', 
   await (await reviewImport(store, csv('Tea,12,100,6,24'))).apply()
   const item = (await store.read()).master[0]
   expect(item).toMatchObject({
-    referencePricePaise: 13144,
+    referencePricePaise: 13100,
     pricing: { cpPaise: 10000, extraCostPercent: '6', profitPercent: '24' },
   })
   const bill = (await reviewBills(store, 135)).options[0].bill
   expect(bill.lines).toMatchObject([{
     id: item.id, productName: item.productName, referencePricePaise: item.referencePricePaise,
-    quantity: 1, lineTotalPaise: 13144n,
+    quantity: 1, lineTotalPaise: 13100n,
   }])
-  expect(bill.subtotalPaise).toBe(13144n)
+  expect(bill.subtotalPaise).toBe(13100n)
+  expect(bill.finalPaise).toBe(13500n)
 })
 
 it('prunes at most fifty contents without resetting the sequence', async () => {

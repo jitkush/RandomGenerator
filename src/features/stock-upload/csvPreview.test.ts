@@ -31,7 +31,7 @@ it('keeps physical parsed rows and proposes only safe changes without mutating i
     issues: [{ row: 6, kind: 'incomplete' }],
     changes: [
       { before: 6, added: 5, after: 11, item: { id: 'T', lastApprovedBill: 8 } },
-      { status: 'new', item: { id: 'p1', referencePricePaise: 1001,
+      { status: 'new', item: { id: 'p1', referencePricePaise: 1000,
         pricing: { cpPaise: 1001, extraCostPercent: '0', profitPercent: '0' } } },
       { status: 'new', item: { id: 'p2', productName: 'Tea, "Gold"',
         pricing: { cpPaise: 500, extraCostPercent: '0', profitPercent: '0' } } },
@@ -97,7 +97,7 @@ it('keeps quoted commas and stable IDs across repeated previews', async () => {
   const context = snapshot()
   const result = await previewCsv(bytes, context, ids)
   expect(result.changes).toMatchObject([{ status: 'unchanged' },
-    { item: { productName: 'Green, loose', referencePricePaise: 125,
+    { item: { productName: 'Green, loose', referencePricePaise: 100,
       pricing: { cpPaise: 125, extraCostPercent: '0', profitPercent: '0' }, lastApprovedBill: null } },
     { item: { productName: 'Milk', pricing: { cpPaise: 200 } } }])
   expect(await previewCsv(bytes, context, ids)).toEqual(result)

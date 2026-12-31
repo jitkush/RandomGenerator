@@ -80,9 +80,9 @@ These decisions supersede earlier price-only identity and single-line adjustment
 
 Prefer regular singles, then regular repeats, then mixed singles, then mixed repeats. Keep the two-unit scarce ceiling through those mixed stages. Lift it only when all earlier stages prove zero matches. Preserve the shared 100,000-step allowance. Manual selection is independent of those restrictions. Only the rounded gross is binding. This supersedes the former fixed ceiling and manual scarcity rule.
 
-## Approved local follow-up after 3788150
+## Superseded local pricing follow-up after 3788150
 
-- New CP uploads use the confirmed decimal thresholds, then the 8/9 units rule in ALGORITHM.md. Existing stock and legacy references keep their prices. No migration or deployment authorized.
+- This historical pricing decision, including its 8/9 units rule, is superseded by the active stock pricing contract in [REQUIREMENTS.md](REQUIREMENTS.md) and [ALGORITHM.md](ALGORITHM.md). Revalidate previously priced stock and backups for conflicts; no migration is authorized.
 - Display all products for manual entry. Select up to 12 distinct IDs using positive quantities within available stock. The reference is the editable default. Only customer-agreed changes affect a sale.
 - Reserve work for repeats in the same tier when single-unit traversal runs short. Flag incomplete priority and preserve all scarce-stock gates. Check direct exact quantities before returning a capped miss.
 - Editable assistance can inspect both sides of the guide. Explicitly apply optional prices, independently verify totals and obtain approval. The owner approved automatic suggestions up to plus or minus 50 paise per unit. Unrestricted positive manual selling prices remain approved.
