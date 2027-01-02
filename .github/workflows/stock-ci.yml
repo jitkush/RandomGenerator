@@ -71,11 +71,11 @@ jobs:
             --project demo-inventory-local \
             --only firestore \
             --config "$RUNNER_TEMP/firebase.json" \
-            "VITE_TEST_LOCAL_FIRESTORE=yes npm test -- emulatorInventory.test.ts"
+            "VITE_TEST_LOCAL_FIRESTORE=yes npm test -- test/features/stock-upload/emulatorInventory.test.ts"
       - name: Test Firestore rules and build staging
         shell: bash
         run: |
           cp firestore.secure.rules "$RUNNER_TEMP/firestore.secure.rules"
           printf '%s\n' '{"firestore":{"rules":"firestore.secure.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":18789},"ui":{"enabled":false}}}' > "$RUNNER_TEMP/shared.json"
-          npx --yes firebase-tools@16.0.0 emulators:exec --project demo-inventory-local --only firestore --config "$RUNNER_TEMP/shared.json" "SECURE_EMULATOR=yes npm test -- secureInventory.test.ts"
+          npx --yes firebase-tools@16.0.0 emulators:exec --project demo-inventory-local --only firestore --config "$RUNNER_TEMP/shared.json" "SECURE_EMULATOR=yes npm test -- test/features/stock-upload/secureInventory.test.ts"
           VITE_STAGING_PROJECT_ID=invopt-6b24c6-staging npx --no-install vite build --mode staging-shared --outDir dist-staging

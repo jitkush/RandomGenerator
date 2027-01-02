@@ -1,6 +1,30 @@
 # Architecture Boundaries
 
-Preserve persistence, approval, restore, and history behavior. Keep the existing field mapping for `normalizedName`, `productName`, `id`, `quantity`, `lastApprovedBill`, and `referencePricePaise`. Do not change bill-generation directories or policies.
+Preserve persistence, approval, restore, and history behavior. Keep the existing field mapping for `normalizedName`, `productName`, `id`, `quantity`, `lastApprovedBill`, and `referencePricePaise`. The approved architecture-refactor phase allows existing billing files to move and import/type/composition wiring to change only to decouple modules; billing algorithms and candidate types remain unchanged. No billing policy or behavior change is authorized.
+
+## Current architecture-refactor phase
+
+This is a structural-only phase. `REQUIREMENTS.md` and `ALGORITHM.md` remain unchanged behavior contracts; all existing validation, pricing, identity, persistence, approval, restore, history, security, Firebase rules, UI flow, CSS, package dependencies, auth, storage, and deployment behavior must be preserved. No production approval is granted.
+
+### Centralized test mirror scope
+
+The approved follow-on scope is test-only. A centralized root `test/` mirror shall replace the existing test locations under `src/`; the mirror keeps the existing path structure, moves setup and all 18 suites including `setupTests.ts`, and makes only the reference and discovery adjustments required by relocation. Assertions remain unchanged. Vitest setup/discovery, TypeScript `tsconfig` includes, and CI filter paths must resolve the relocated suites. Copilot is the sole writer and owns specification, tests/CI, and independent verification. Production `src/` files must remain byte-identical. No package dependency, rules, algorithm, UI, data, staging, or production change is in scope. No commit, push, or deployment is authorized until separate owner approval.
+
+### Target module map and dependency direction
+
+- Keep existing `domain/inventory` and `domain/pricing`. Move pure billing algorithms and candidate types unchanged to `domain/billing`, pure stock merge to `domain/stockMerge`, and the shared hash implementation to `shared/hash`.
+- `application/inventory` owns Inventory, InventoryStore, receipt and saved-bill contracts; shared snapshot, checkCurrent, digest, replay, size, and serialize helpers; and stock CSV, preview, import, and restore use cases.
+- `application/billing` owns `billFlow` and a generic `BillSearch` function type. It imports no worker or infrastructure modules.
+- `application/manual-billing` owns the existing manual use cases, using the public approval API from `application/billing` and billing domain modules.
+- `application/recovery` owns offline archive verification/encryption and the `ArchiveSource` contract; it imports no concrete Firebase adapter.
+- Concrete memory, Firestore, secure, emulator, session, and worker adapters belong under `infrastructure` (memory, firebase, and worker). Only composition roots wire adapters.
+- Stock, automatic-billing, manual-billing, and recovery feature UI use public application contracts/facades. Shared bill table/record components and styles belong in `ui/shared`.
+- Workspace composes `BillPanel` and `ManualPanel` using a typed injected child and search function; neither feature imports the other directly.
+- `Staging`, `LocalWorkspace`, `App`, and `Workspace` remain composition roots. Firebase auth and session behavior remain unchanged there.
+
+Domain and shared modules must not depend on application, UI, infrastructure, browser SDKs, or browser-specific DOM globals. Portable Web Crypto is permitted in shared/hash and existing application services may use portable Web APIs including crypto, TextEncoder and Date. Application modules may depend only on domain/shared and authorized public application facades, never Firebase, React, or infrastructure. Infrastructure may depend only on its own layer, domain, and public application contracts. Feature UI may depend only on its own feature, public application/domain/shared APIs, and shared UI. Composition roots are the sole feature/adapter wiring boundary.
+
+Test and CI enforcement is handed off after this documentation phase: check resolved TypeScript imports/exports (including type-only and dynamic imports), cycles, each layer rule above, and composition-root exceptions. Preserve existing tests and add boundary and composition tests. Run baseline and final unit/integration suites, typecheck, lint, build, emulator checks, and an independent local synthetic app-entry-point check. Allow at most two correction rounds and no paid usage. No commit, push, or deployment before separate owner review.
 
 ## Active staging rollback
 

@@ -1,9 +1,9 @@
-import { BillTable } from '../BillTable'
+import { BillTable } from '../../ui/shared/BillTable'
 import { useEffect, useRef, useState } from 'react'
 import './manualPanel.css'
-import type { InventoryStore, Inventory } from '../stock-upload/inventoryStore'
-import { resolveBill } from '../bill-generation/billFlow'
-import { assess, complete, manualApproval, type Selection, type PickLine } from './manual'
+import type { InventoryStore, Inventory } from '../../application/inventory'
+import { resolveBill } from '../../application/billing'
+import { assess, complete, manualApproval, type Selection, type PickLine } from '../../application/manual-billing'
 
 const money = (n: bigint) => {
   const v = n < 0n ? -n : n

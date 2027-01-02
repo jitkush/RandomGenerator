@@ -23,6 +23,14 @@ The [requirements](REQUIREMENTS.md) record agreed behavior. Later decisions rema
 | D3 | Verify and obtain approval before stock changes. Preserve both histories. | Keep previews reversible and approved changes traceable. |
 | D4 | Use browser workers and Firebase Spark with billing disabled. | Keep search off the UI thread and avoid paid infrastructure. |
 
+## Approved current architecture-refactor phase
+
+The owner approved a behavior-preserving module-boundary refactor. The only exception to older no-billing-folder-change wording is moving existing billing files and adjusting import, type, and composition wiring solely to decouple modules. Move pure billing algorithms/candidate types unchanged to `domain/billing`; retain `domain/inventory` and `domain/pricing`; place pure stock merge in `domain/stockMerge` and shared hashing in `shared/hash`.
+
+Use the responsibilities and dependency direction recorded in [HLD.md](HLD.md#current-architecture-refactor-phase). In particular, concrete adapters stay in infrastructure, application contracts do not import concrete Firebase/worker adapters, feature UI calls public application APIs, and only composition roots wire adapters and features. No algorithm, validation, business logic, persistence/schema, security/Firebase rule, UI flow/CSS, dependency, auth, storage, or deployment changes are approved. `REQUIREMENTS.md` and `ALGORITHM.md` remain unchanged contracts. No production approval is granted.
+
+This decision authorizes the scoped architecture phase only; it records no implementation, test, or release result. Copilot owns specifications, tests, and CI; Codex owns application changes, with one writer at a time. Test/CI acceptance includes resolved TypeScript dependency-boundary checks (including type-only/dynamic imports), cycle checks, boundary and composition tests, and the baseline/final verification listed in HLD. No paid usage; at most two correction rounds; no commit, push, or deployment before separate owner review.
+
 ### D5. Backup before CSV changes (approved 2026-12-18)
 
 Preserve the full pre-import master for every approved CSV import. Keep the active rollback snapshot without expiry. Older snapshots are inactive after replacement. No automatic backup deletion is authorized.
