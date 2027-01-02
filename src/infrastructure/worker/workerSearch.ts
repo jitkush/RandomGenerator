@@ -1,5 +1,5 @@
-import type { recommendBills } from './candidateSearch'
-import type { Inventory } from '../stock-upload/inventoryStore'
+import type { recommendBills } from '../../domain/billing'
+import type { Inventory } from '../../application/inventory'
 
 export function workerSearch({ version, master, approvedBill }: Inventory, target: number, budget: number) {
   return new Promise<ReturnType<typeof recommendBills>>((resolve, reject) => {

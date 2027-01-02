@@ -1,6 +1,6 @@
 import Workspace from './Workspace'
-import { MemoryInventory } from './features/stock-upload/inventoryStore'
-import { EmulatorInventory } from './features/stock-upload/emulatorInventory'
+import { MemoryInventory } from './infrastructure/memory/MemoryInventory'
+import { EmulatorInventory } from './infrastructure/firebase/emulatorInventory'
 const emulator = import.meta.env.MODE === 'emulator'
 const store = emulator ? new EmulatorInventory() : new MemoryInventory()
 

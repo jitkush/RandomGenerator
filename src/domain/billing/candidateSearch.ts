@@ -1,7 +1,7 @@
 import { prioritizeStock, lowStockLimit, lowUnitLimit } from './stockPriority'
 import { billTotals, grossPaise, matchingSubtotals } from './billMath'
 import { indexStock, validateCandidate, type BillLine, type Candidate } from './billValidation'
-import type { StockItem } from '../../domain/inventory'
+import type { StockItem } from '../inventory'
 
 function gcd(a: bigint, b: bigint): bigint {
   while (b) [a, b] = [b, a % b]

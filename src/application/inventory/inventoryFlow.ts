@@ -1,7 +1,7 @@
 import { previewCsv } from './csvPreview'
-import type { Inventory, InventoryStore, Receipt, StockReceipt } from './inventoryStore'
-import { createPreviewIds, planStock } from './stockMerge'
-import { fileSha256 } from './uploadPreview'
+import type { Inventory, InventoryStore, StockReceipt } from './inventoryStore'
+import { createPreviewIds } from '../../domain/stockMerge'
+import { checkCurrent, digest, replay, snapshot, stale } from './inventoryState'
 import type { UploadPreview } from './uploadPreview'
 
 // Summarize only for display. Approval still depends on every parser issue.
@@ -15,38 +15,11 @@ export function recordMessages(issues: UploadPreview['issues']) {
   return [...messages.values()]
 }
 
-const stale = 'Inventory or approved bills changed. Review again.'
 const damaged = 'Cannot verify the backup. Stop and check its integrity before retrying.'
-const encode = (value: string) => new TextEncoder().encode(value)
-export const digest = (value: string) => fileSha256(encode(value).buffer)
-
-export function snapshot(state: Inventory) {
-  const { version, approvedBill, master } = state
-  if (!Number.isSafeInteger(version) || version < 0 || !Number.isSafeInteger(version + 1) ||
-      !Number.isSafeInteger(approvedBill) || approvedBill < 0 ||
-      master.some(row => row.lastApprovedBill !== null && row.lastApprovedBill > approvedBill) ||
-      'error' in planStock(master, [], () => '')) throw new Error('Invalid inventory')
-  const text = JSON.stringify({ version, approvedBill, master })
-  if (encode(text).length > 750 * 1024) throw new Error('Inventory exceeds the 750 KiB limit')
-  return text
-}
-
 function recover(text: string) {
   const state = JSON.parse(text)
   if (snapshot(state) !== text) throw new Error(damaged)
   return state.master as Inventory['master']
-}
-
-export function checkCurrent(expected: Inventory, current: Inventory) {
-  if (current.approvedBill !== expected.approvedBill || current.version !== expected.version ||
-      snapshot(current) !== snapshot(expected) ||
-      JSON.stringify(current.history) !== JSON.stringify(expected.history)) throw new Error(stale)
-}
-
-export function replay(state: Inventory, receipt: Receipt) {
-  const prior = state.history.find(event => event.id === receipt.id)
-  if (prior && JSON.stringify(prior) !== JSON.stringify(receipt)) throw new Error('Operation ID conflict')
-  return prior
 }
 
 function publish(store: InventoryStore, before: Inventory, master: Inventory['master'],

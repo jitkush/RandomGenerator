@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { afterEach, expect, it, vi } from 'vitest'
-import { emptyInventory, MemoryInventory } from '../stock-upload/inventoryStore'
-import { reviewImport } from '../stock-upload/inventoryFlow'
-import { reviewBills } from './billFlow'
-import { recommendBills } from './candidateSearch'
-import { workerSearch } from './workerSearch'
+import { emptyInventory, reviewImport } from '../../application/inventory'
+import { MemoryInventory } from '../../infrastructure/memory/MemoryInventory'
+import { reviewBills } from '../../application/billing'
+import { recommendBills } from '../../domain/billing'
+import { workerSearch } from '../../infrastructure/worker/workerSearch'
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 

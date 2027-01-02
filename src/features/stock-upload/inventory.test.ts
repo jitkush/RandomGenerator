@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest'
 import { inventoryKey } from '../../domain/inventory'
-import { parseInventoryCsv } from './inventory'
-import { previewCsv } from './csvPreview'
+import { parseInventoryCsv, previewCsv } from '../../application/inventory'
 
 const header = 'productName,quantity,cp,extraCostPercent,profitPercent\n'
 const parse = (body: string) => parseInventoryCsv(header + body)

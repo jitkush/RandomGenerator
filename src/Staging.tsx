@@ -1,6 +1,6 @@
-import { SecureInventory } from './features/stock-upload/secureInventory'
-import { Recovery } from './features/stock-upload/Recovery'
-import { claimSession, releaseSession } from './features/stock-upload/session'
+import { SecureInventory } from './infrastructure/firebase/secureInventory'
+import { Recovery } from './features/recovery'
+import { claimSession, releaseSession } from './infrastructure/firebase/session'
 const production = import.meta.env.MODE === 'release'
 const secure = production || import.meta.env.MODE === 'staging-shared'
 import { useEffect, useState } from 'react'
@@ -8,7 +8,7 @@ import { initializeApp } from 'firebase/app'
 import { browserPopupRedirectResolver, browserSessionPersistence, GoogleAuthProvider, initializeAuth,
   onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { doc, getDocFromServer, initializeFirestore } from 'firebase/firestore'
-import { FirestoreInventory } from './features/stock-upload/firestoreInventory'
+import { FirestoreInventory } from './infrastructure/firebase/firestoreInventory'
 import Workspace from './Workspace'
 
 async function connect() {

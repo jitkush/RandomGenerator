@@ -1,5 +1,6 @@
 import { parseInventoryCsv, type ImportResult } from './inventory'
-import { fileSha256, previewUpload, type PreviewInput, type UploadPreview } from './uploadPreview'
+import { fileSha256 } from '../../shared/hash'
+import { previewUpload, type PreviewInput, type UploadPreview } from './uploadPreview'
 
 export type UploadContext = Pick<PreviewInput, 'version' | 'master'> & {
   history: readonly { status: 'applied' | 'failed' | 'cancelled', sha256: string }[]

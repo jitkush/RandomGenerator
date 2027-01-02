@@ -1,4 +1,4 @@
-import type { StockItem } from '../../domain/inventory'
+import type { StockItem } from '../inventory'
 import { billTotals, grossPaise } from './billMath'
 import { indexStock } from './billValidation'
 import { lowStockLimit, lowUnitLimit } from './stockPriority'

@@ -1,4 +1,4 @@
-import type { StockItem } from '../../domain/inventory'
+import type { StockItem } from '../inventory'
 
 export function prioritizeStock(items: StockItem[], latestApprovedBill: number) {
   if (!Number.isSafeInteger(latestApprovedBill) || latestApprovedBill < 0) {

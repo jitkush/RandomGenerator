@@ -2,8 +2,8 @@ import { doc, getDocFromServer, getDocsFromServer, collection,
   limit, orderBy, query, runTransaction, serverTimestamp, Timestamp,
   where, type Firestore, type Transaction } from 'firebase/firestore'
 import { bounded, emptyInventory, week, type Decide, type Inventory,
-  type InventoryStore, type SavedBill } from './inventoryStore'
-import { snapshot } from './inventoryFlow'
+  type InventoryStore, type SavedBill } from '../../application/inventory'
+import { snapshot } from '../../application/inventory'
 
 const head = 'state/master'
 const counter = 'state/counter'

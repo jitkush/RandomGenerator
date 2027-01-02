@@ -2,6 +2,14 @@
 
 Output accepted physical rows in order with the bordered columns `Product Name | CP | Extra Cost % | Profit % | Reference Price | Quantity`. Read strict UTF-8, including BOM and quoted Unicode; reject replacement characters and control-character corruption, and preserve literal `?` characters.
 
+## Current architecture-refactor phase
+
+This approved phase changes module boundaries and wiring only. Preserve every existing behavior and guarantee; `REQUIREMENTS.md` and `ALGORITHM.md` are unchanged contracts. No implementation or test execution is claimed by this documentation update, and no production approval is granted.
+
+Use the module map and dependency direction in [HLD.md](HLD.md#current-architecture-refactor-phase). In particular, keep pure domain logic independent of application/UI/infrastructure/browser SDKs; application services depend on domain/shared public contracts, not concrete adapters; infrastructure owns concrete adapters; feature UI calls public application facades; and only the existing composition roots wire features and adapters. Billing algorithms/candidate types, stock merge, and shared hashing move without logic changes. `BillPanel` and `ManualPanel` are composed through typed injection, not cross-feature imports.
+
+After this documentation phase, tests/CI must verify resolved TypeScript imports and exports including type-only/dynamic edges, cycles, layer boundaries, and composition roots. Preserve existing cases and add focused boundary/composition coverage; run baseline and final unit/integration, typecheck, lint, build, emulator, and independent local synthetic app-entry-point checks. No new runtime dependencies or paid usage; stop after two correction rounds and hold commit/push/deploy for separate owner review.
+
 ## Historical staging rollback details
 
 The rollback's no-markup and no-reference-rounding rule is superseded for CP-priced uploads by the active pricing contract in [REQUIREMENTS.md](REQUIREMENTS.md).

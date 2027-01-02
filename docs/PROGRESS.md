@@ -12,6 +12,16 @@ The 7ef460c owner-only staging shell, worker transport, server-backed inventory 
 
 # Progress
 
+## Current approved architecture-refactor phase
+
+**Status: local modular rewrite and verification complete; no release approval.** The owner approved a behavior-preserving refactor with one narrow structural exception to prior no-billing-folder-change wording: existing billing files may move and imports/types/composition wiring may change solely for module decoupling. Billing algorithms and candidate types moved unchanged. `REQUIREMENTS.md` and `ALGORITHM.md` remain unchanged contracts; no production approval is granted.
+
+Target boundaries: retain `domain/inventory` and `domain/pricing`; move pure billing algorithms/candidate types to `domain/billing`, pure stock merge to `domain/stockMerge`, and shared hash to `shared/hash`. Place inventory contracts/helpers and stock CSV/preview/import/restore use cases in `application/inventory`; billFlow and generic BillSearch type in `application/billing`; existing manual use cases in `application/manual-billing`; and offline archive verify/encrypt plus ArchiveSource contract in `application/recovery`. Concrete memory/Firestore/secure/emulator/session/worker adapters belong in infrastructure. Feature UI uses public application APIs and `ui/shared`; Workspace composes BillPanel and ManualPanel using typed injection. Staging, LocalWorkspace, App, and Workspace remain composition roots, with Firebase auth/session behavior unchanged. See [HLD](HLD.md#current-architecture-refactor-phase) for the full dependency rules.
+
+The completed local rewrite reduced direct cross-feature import edges from 14 to zero. All 14/14 critical non-import module AST checks were exact; 64/64 original non-UI runtime function bodies were unchanged; five core billing modules were unchanged beyond imports. Eight architecture guard tests were added. Work followed documentation-first sequencing and two test-only correction rounds. Rules, dependencies, requirements, and algorithm contracts were unchanged.
+
+Verification: this Copilot run executed `npm test` exactly once and observed 18 test files and 210 tests pass (zero failures; exit code 0). Codex independently verified 210/210 on fresh demo Firestore emulators and reported typecheck, lint, and build passing. Browser access approval timed out, so browser behavior was not independently verified. No commit, push, or deployment occurred; no production approval is implied.
+
 ## Staging release approved after 3788150
 
 The 3788150 baseline uses cost CSV, reference-price search and five quantity stages. The approved scope includes versioned reference rounding, direct checks, shared budget allocation, editable assistance and full-list manual selection. The owner approved GitHub publication and staging Hosting only, including the 50-paise per-unit suggestion cap. The app must show the complete inventory while limiting selection to 12 IDs. Real device testing and production security gates remain open.
