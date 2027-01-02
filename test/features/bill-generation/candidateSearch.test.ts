@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, it } from 'vitest'
-import { billTotals, candidateKey, findCandidates, validateCandidate, type Candidate } from '../../domain/billing'
-import type { StockItem } from '../../domain/inventory'
+import { billTotals, candidateKey, findCandidates, validateCandidate, type Candidate } from '../../../src/domain/billing'
+import type { StockItem } from '../../../src/domain/inventory'
 
 function product(price: number, quantity = 1, id = 'p'): StockItem {
   return { id, productName: id, normalizedName: id.toLowerCase(), quantity,

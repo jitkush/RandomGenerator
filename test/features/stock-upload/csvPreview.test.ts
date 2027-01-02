@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest'
-import { previewCsv, type UploadContext } from '../../application/inventory'
-import { createPreviewIds } from '../../domain/stockMerge'
+import { previewCsv, type UploadContext } from '../../../src/application/inventory'
+import { createPreviewIds } from '../../../src/domain/stockMerge'
 
 const header = 'productName,quantity,cp,extraCostPercent,profitPercent\n'
 const encode = (text: string) => new TextEncoder().encode(text).buffer

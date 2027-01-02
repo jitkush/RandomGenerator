@@ -2,6 +2,10 @@
 
 For the approved Inventory Optimizer architecture-refactor phase, Dot owns planning, Copilot owns specifications, tests, and CI, and Codex owns application changes. Keep one writer at a time and hand off before another owner edits. The local rewrite and verification are complete; Copilot's closeout documentation edits are limited to `AGENTS.md` and `docs/{HLD,LLD,DECISIONS,PROGRESS,COLLABORATION}.md`. No commit, push, or deployment is authorized before separate owner review.
 
+## Approved test-only reorganization
+
+The separately approved test-only reorganization centralizes the existing test mirror under the repository-root `test/` directory. It moves setup and discovery for the existing 18 test suites, including `setupTests.ts`, without changing assertions or any production `src/` content. Copilot is the one writer for this scope and owns specifications, test moves, Vitest setup/discovery, TypeScript test configuration, CI filter paths, and independent verification. Module and mock references must be adjusted only as required by the new test location. The production `src/` tree must remain byte-identical. No package dependency, rule, algorithm, UI, data, staging, or production change is authorized. No implementation, historical evidence, commit, push, or deployment change is authorized until separate owner approval.
+
 The approved narrow structural exception permits moving existing billing files and adjusting imports, types, and composition wiring solely to decouple modules. Billing algorithms and candidate types move unchanged to `domain/billing`; no billing behavior, policy, or other business logic changes are authorized. Do not change requirements or algorithm contracts, validations, persistence/schema, security, Firebase rules, UI flow, CSS, package dependencies, auth, storage behavior, or deployment behavior.
 
 # Shared development instructions

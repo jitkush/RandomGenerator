@@ -1,12 +1,12 @@
 import React from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { BillingWorkspace as BillPanel } from '../../Workspace'
-import { MemoryInventory } from '../../infrastructure/memory/MemoryInventory'
-import type { Inventory } from '../../application/inventory'
-import type { StockItem } from '../../domain/inventory'
-import { assess, complete, manualApproval } from '../../application/manual-billing'
-import { previewAdjustment } from '../../domain/billing'
+import { BillingWorkspace as BillPanel } from '../../../src/Workspace'
+import { MemoryInventory } from '../../../src/infrastructure/memory/MemoryInventory'
+import type { Inventory } from '../../../src/application/inventory'
+import type { StockItem } from '../../../src/domain/inventory'
+import { assess, complete, manualApproval } from '../../../src/application/manual-billing'
+import { previewAdjustment } from '../../../src/domain/billing'
 
 afterEach(cleanup)
 

@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest'
-import { parseInventoryCsv, previewUpload, type PreviewInput } from '../../application/inventory'
-import { fileSha256 } from '../../shared/hash'
-import { createPreviewIds } from '../../domain/stockMerge'
-import type { StockItem } from '../../domain/inventory'
+import { parseInventoryCsv, previewUpload, type PreviewInput } from '../../../src/application/inventory'
+import { fileSha256 } from '../../../src/shared/hash'
+import { createPreviewIds } from '../../../src/domain/stockMerge'
+import type { StockItem } from '../../../src/domain/inventory'
 
 const tea: StockItem = { id: 'T', productName: 'Tea', normalizedName: 'tea',
   quantity: 6, referencePricePaise: 1100, lastApprovedBill: 7,

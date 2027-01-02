@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import type { Firestore } from 'firebase/firestore'
-import { manualApproval } from '../../application/manual-billing'
-import { SecureInventory } from '../../infrastructure/firebase/secureInventory'
-import { reviewImport } from '../../application/inventory'
-import { claimSession } from '../../infrastructure/firebase/session'
+import { manualApproval } from '../../../src/application/manual-billing'
+import { SecureInventory } from '../../../src/infrastructure/firebase/secureInventory'
+import { reviewImport } from '../../../src/application/inventory'
+import { claimSession } from '../../../src/infrastructure/firebase/session'
 
 it.runIf(import.meta.env.MANUAL_EMULATOR === 'yes')('saves and retries a 12-line edited manual bill', async () => {
   const env = await initializeTestEnvironment({
