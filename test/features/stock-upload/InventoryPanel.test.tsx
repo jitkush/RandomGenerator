@@ -1,10 +1,10 @@
 import { webcrypto } from 'node:crypto'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { MemoryInventory } from '../../infrastructure/memory/MemoryInventory'
-import { InventoryPanel } from './InventoryPanel'
-import { BillingWorkspace as BillPanel } from '../../Workspace'
-import { BillHistory } from '../bill-generation'
+import { MemoryInventory } from '../../../src/infrastructure/memory/MemoryInventory'
+import { InventoryPanel } from '../../../src/features/stock-upload/InventoryPanel'
+import { BillingWorkspace as BillPanel } from '../../../src/Workspace'
+import { BillHistory } from '../../../src/features/bill-generation'
 
 beforeEach(() => { vi.stubGlobal('crypto', webcrypto) })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })

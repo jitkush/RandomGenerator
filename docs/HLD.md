@@ -6,6 +6,10 @@ Preserve persistence, approval, restore, and history behavior. Keep the existing
 
 This is a structural-only phase. `REQUIREMENTS.md` and `ALGORITHM.md` remain unchanged behavior contracts; all existing validation, pricing, identity, persistence, approval, restore, history, security, Firebase rules, UI flow, CSS, package dependencies, auth, storage, and deployment behavior must be preserved. No production approval is granted.
 
+### Centralized test mirror scope
+
+The approved follow-on scope is test-only. A centralized root `test/` mirror shall replace the existing test locations under `src/`; the mirror keeps the existing path structure, moves setup and all 18 suites including `setupTests.ts`, and makes only the reference and discovery adjustments required by relocation. Assertions remain unchanged. Vitest setup/discovery, TypeScript `tsconfig` includes, and CI filter paths must resolve the relocated suites. Copilot is the sole writer and owns specification, tests/CI, and independent verification. Production `src/` files must remain byte-identical. No package dependency, rules, algorithm, UI, data, staging, or production change is in scope. No commit, push, or deployment is authorized until separate owner approval.
+
 ### Target module map and dependency direction
 
 - Keep existing `domain/inventory` and `domain/pricing`. Move pure billing algorithms and candidate types unchanged to `domain/billing`, pure stock merge to `domain/stockMerge`, and the shared hash implementation to `shared/hash`.

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { previewAdjustment, billTotals, validateCandidate } from '../../domain/billing'
+import { previewAdjustment, billTotals, validateCandidate } from '../../../src/domain/billing'
 
 function stockItem(id = 'A', referencePricePaise = 9950, quantity = 12, productName = id) {
   return Object.freeze({ id, productName, normalizedName: productName.toLowerCase(),

@@ -13,11 +13,11 @@ import {
   initializeTestEnvironment,
 
 } from "@firebase/rules-unit-testing";
-import { claimSession, releaseSession } from "../../infrastructure/firebase/session";
-import { SecureInventory } from "../../infrastructure/firebase/secureInventory";
-import { openArchive, sealArchive, verifyArchive } from "../../application/recovery";
-import { reviewImport, reviewRestore } from "../../application/inventory";
-import { reviewBills, reviewManual } from "../../application/billing";
+import { claimSession, releaseSession } from "../../../src/infrastructure/firebase/session";
+import { SecureInventory } from "../../../src/infrastructure/firebase/secureInventory";
+import { openArchive, sealArchive, verifyArchive } from "../../../src/application/recovery";
+import { reviewImport, reviewRestore } from "../../../src/application/inventory";
+import { reviewBills, reviewManual } from "../../../src/application/billing";
 
 // Dedicated ephemeral emulator only.
 it.runIf(import.meta.env.SECURE_EMULATOR==='yes')('secure CSV to verified bill and recovery',async()=>{

@@ -7,7 +7,7 @@ it('never contacts Firebase from an unapproved origin', async () => {
   vi.stubEnv('VITE_STAGING_PROJECT_ID', 'example-staging')
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
-  const { default: Staging } = await import('./Staging')
+  const { default: Staging } = await import('../src/Staging')
   render(<Staging />)
   await screen.findByText(/Staging unavailable/)
   expect(fetch).not.toHaveBeenCalled()
@@ -36,10 +36,10 @@ it('gates the actual workspace on the owner check and unmounts on logout', async
       if (path !== 'access/owner' || uid === 'other') throw new Error('Denied')
       return { exists: () => true, get: () => 'owner' }
     } }))
-  vi.doMock('./infrastructure/firebase/firestoreInventory', async () => ({
-    FirestoreInventory: (await import('./infrastructure/memory/MemoryInventory')).MemoryInventory,
+  vi.doMock('../src/infrastructure/firebase/firestoreInventory', async () => ({
+    FirestoreInventory: (await import('../src/infrastructure/memory/MemoryInventory')).MemoryInventory,
   }))
-  const { default: Staging } = await import('./Staging')
+  const { default: Staging } = await import('../src/Staging')
   render(<Staging />)
   fireEvent.click(await screen.findByText('Sign in with Google'))
   await screen.findByText(/Owner access unavailable/)

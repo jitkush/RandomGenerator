@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { referencePrice, type Pricing } from './pricing'
+import { referencePrice, type Pricing } from '../../src/domain/pricing'
 
 const pricing = (cpPaise: number, extraCostPercent = '0', profitPercent = '0'): Pricing =>
   ({ cpPaise, extraCostPercent, profitPercent })
