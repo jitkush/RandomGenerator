@@ -1,5 +1,5 @@
-import { referencePrice } from '../../domain/pricing'
-import { inventoryKey, type InventoryEntry, type StockItem } from '../../domain/inventory'
+import { referencePrice } from './pricing'
+import { inventoryKey, type InventoryEntry, type StockItem } from './inventory'
 
 export type StockChange = Readonly<{
   item: StockItem

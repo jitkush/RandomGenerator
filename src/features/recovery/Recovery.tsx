@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { sealArchive, verifyArchive } from './offline'
-import type { SecureInventory } from './secureInventory'
+import { sealArchive, verifyArchive } from '../../application/recovery'
+import type { ArchiveSource } from '../../application/recovery'
 
-export function Recovery({store}:{store:SecureInventory}) {
+export function Recovery({store}:{store:ArchiveSource}) {
   const [message,setMessage] = useState('')
   async function run(file?:File) {
     const input = document.querySelector<HTMLInputElement>('#recovery-key')!

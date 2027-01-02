@@ -1,6 +1,6 @@
-import { digest, snapshot } from './inventoryFlow'
-import { serialize } from './inventoryStore'
-import type { SecureInventory } from './secureInventory'
+import { digest, snapshot } from '../inventory'
+import { serialize } from '../inventory'
+import type { ArchiveSnapshot } from './archiveSource'
 
 const bytes = new TextEncoder()
 const base64 = (data: Uint8Array) => {
@@ -31,7 +31,7 @@ export async function openArchive(text:string,pass:string) {
 }
 
 export async function verifyArchive(text:string,pass:string) {
-  const {state,backups,bills}: Awaited<ReturnType<SecureInventory['exportState']>> = await openArchive(text,pass)
+  const {state,backups,bills}: ArchiveSnapshot = await openArchive(text,pass)
   const fail = () => { throw Error('Inconsistent recovery snapshot') }
   snapshot(state)
   let n = 0

@@ -2,9 +2,9 @@
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import { Timestamp, setDoc, deleteDoc, doc, getDocFromServer, runTransaction } from 'firebase/firestore'
 import { expect, it } from 'vitest'
-import { demoDatabase, EmulatorInventory } from './emulatorInventory'
-import { reviewImport, reviewRestore } from './inventoryFlow'
-import { reviewBills, reviewManual } from '../bill-generation/billFlow'
+import { demoDatabase, EmulatorInventory } from '../../infrastructure/firebase/emulatorInventory'
+import { reviewImport, reviewRestore } from '../../application/inventory'
+import { reviewBills, reviewManual } from '../../application/billing'
 
 // Explicit opt-in only. Always run on a fresh isolated demo emulator.
 it.runIf(import.meta.env.VITE_TEST_LOCAL_FIRESTORE === 'yes')('emulator transactions and owner access', async () => {

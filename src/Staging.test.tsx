@@ -36,8 +36,8 @@ it('gates the actual workspace on the owner check and unmounts on logout', async
       if (path !== 'access/owner' || uid === 'other') throw new Error('Denied')
       return { exists: () => true, get: () => 'owner' }
     } }))
-  vi.doMock('./features/stock-upload/firestoreInventory', async () => ({
-    FirestoreInventory: (await import('./features/stock-upload/inventoryStore')).MemoryInventory,
+  vi.doMock('./infrastructure/firebase/firestoreInventory', async () => ({
+    FirestoreInventory: (await import('./infrastructure/memory/MemoryInventory')).MemoryInventory,
   }))
   const { default: Staging } = await import('./Staging')
   render(<Staging />)

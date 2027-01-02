@@ -1,8 +1,8 @@
-import { recommendBills } from './candidateSearch'
-import { validateCandidate, type Candidate } from './billValidation'
-import { previewAdjustment, type PriceChange, type SelectedLine } from './priceAdjustment'
-import { bounded, serialize, type Inventory, type InventoryStore, type BillReceipt } from '../stock-upload/inventoryStore'
-import { checkCurrent, digest, replay, snapshot } from '../stock-upload/inventoryFlow'
+import { recommendBills, validateCandidate, previewAdjustment, type Candidate, type PriceChange, type SelectedLine } from '../../domain/billing'
+import { bounded, serialize, type Inventory, type InventoryStore, type BillReceipt } from '../inventory'
+import { checkCurrent, digest, replay, snapshot } from '../inventory'
+
+export type BillSearch = (state: Inventory, target: number, budget: number) => Promise<ReturnType<typeof recommendBills>>
 
 export function prepare(store: InventoryStore, before: Inventory, bill: Candidate,
   verify: (state: Inventory) => Candidate) {
@@ -35,7 +35,7 @@ export function prepare(store: InventoryStore, before: Inventory, bill: Candidat
 }
 
 export async function reviewBills(store: InventoryStore, target: number, budget = 100_000,
-  search?: typeof import('./workerSearch').workerSearch) {
+  search?: BillSearch) {
   const before = await store.read()
   snapshot(before)
   const result = search ? await search(before, target, budget)

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { expect, it, vi } from 'vitest'
-import { resolveBill, reviewBills, reviewManual } from '../bill-generation/billFlow'
-import { reviewImport, reviewRestore } from './inventoryFlow'
-import { MemoryInventory, week, type Inventory } from './inventoryStore'
+import { resolveBill, reviewBills, reviewManual } from '../../application/billing'
+import { reviewImport, reviewRestore, week, type Inventory } from '../../application/inventory'
+import { MemoryInventory } from '../../infrastructure/memory/MemoryInventory'
 
 const csv = (row = 'Tea,2,100,0,0\nMilk,1,4,0,0') =>
   new TextEncoder().encode('productName,quantity,cp,extraCostPercent,profitPercent\n' + row).buffer

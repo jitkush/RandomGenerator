@@ -1,8 +1,9 @@
 import React from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { BillPanel } from '../bill-generation/BillPanel'
-import { MemoryInventory, type Inventory } from '../stock-upload/inventoryStore'
+import { BillingWorkspace as BillPanel } from '../../Workspace'
+import { MemoryInventory } from '../../infrastructure/memory/MemoryInventory'
+import type { Inventory } from '../../application/inventory'
 import type { StockItem } from '../../domain/inventory'
 
 afterEach(cleanup)

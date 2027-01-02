@@ -1,5 +1,5 @@
 import { billTotals, grossPaise, type BillTotals } from './billMath'
-import { inventoryKey, type StockItem } from '../../domain/inventory'
+import { inventoryKey, type StockItem } from '../inventory'
 
 export type BillLine = Readonly<Pick<StockItem, 'id' | 'productName' | 'quantity' | 'referencePricePaise'> & {
   lineTotalPaise: bigint

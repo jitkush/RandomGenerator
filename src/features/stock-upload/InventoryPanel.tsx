@@ -1,7 +1,7 @@
-import '../records.css'
+import '../../ui/shared/records.css'
 import { useEffect, useRef, useState } from 'react'
-import type { InventoryStore } from './inventoryStore'
-import { recordMessages, reviewImport, reviewRestore } from './inventoryFlow'
+import type { InventoryStore } from '../../application/inventory'
+import { recordMessages, reviewImport, reviewRestore } from '../../application/inventory'
 
 const sample = 'productName,quantity,cp,extraCostPercent,profitPercent\nTea,3,20.00,0,0\nRice,5,50.00,0,19'
 type Review = Awaited<ReturnType<typeof reviewImport | typeof reviewRestore>>

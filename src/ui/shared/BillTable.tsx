@@ -1,4 +1,4 @@
-import type { Candidate } from './bill-generation/billValidation'
+import type { Candidate } from '../../domain/billing'
 import './records.css'
 
 function money(amount: bigint) {

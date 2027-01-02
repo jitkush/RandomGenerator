@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest'
-import { candidateKey, findCandidates, recommendBills } from './candidateSearch'
-import { validateCandidate } from './billValidation'
+import { candidateKey, findCandidates, recommendBills, validateCandidate } from '../../domain/billing'
 
 function item(id: string, quantity: number, referencePricePaise = 10000, lastApprovedBill: number | null = null) {
   return Object.freeze({ id, productName: id, normalizedName: id.toLowerCase(), quantity,

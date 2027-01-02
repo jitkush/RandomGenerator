@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatPrice } from '../../domain/pricing'
-import type { InventoryStore, Inventory } from './inventoryStore'
+import type { InventoryStore, Inventory } from '../../application/inventory'
 
 export function InventoryList({ store }: { store: InventoryStore }) {
   const [items, setItems] = useState<Inventory['master']>()

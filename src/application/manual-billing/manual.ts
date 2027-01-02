@@ -1,8 +1,6 @@
-import { recommendBills } from '../bill-generation/candidateSearch'
-import { billTotals, grossPaise } from '../bill-generation/billMath'
-import { indexStock } from '../bill-generation/billValidation'
-import { prepare } from '../bill-generation/billFlow'
-import type { Inventory, InventoryStore } from '../stock-upload/inventoryStore'
+import { recommendBills, billTotals, grossPaise, indexStock } from '../../domain/billing'
+import { prepare } from '../billing'
+import type { Inventory, InventoryStore } from '../inventory'
 
 export type Selection = { productId: string, productName: string, price: number, qty: number }
 export type PickLine = { id: string, quantity: number, salePricePaise: number }

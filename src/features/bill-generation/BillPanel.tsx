@@ -1,13 +1,11 @@
-import { BillTable } from '../BillTable'
-import { ManualPanel } from '../manual-billing/ManualPanel'
-import { workerSearch } from './workerSearch'
-import { useEffect, useState, type FormEvent } from 'react'
-import type { InventoryStore, SavedBill } from '../stock-upload/inventoryStore'
-import { resolveBill, reviewBills } from './billFlow'
+import { BillTable } from '../../ui/shared/BillTable'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import type { InventoryStore, SavedBill } from '../../application/inventory'
+import { resolveBill, reviewBills, type BillSearch } from '../../application/billing'
 
 type Option = Awaited<ReturnType<typeof reviewBills>>['options'][number]
 
-export function BillPanel({ store }: { store: InventoryStore }) {
+export function BillPanel({ store, manualPanel, search }: { store: InventoryStore, manualPanel: ReactNode, search?: BillSearch }) {
   const [manual,setManual] = useState(false)
   const [options, setOptions] = useState<Option[]>([])
   const [message, setMessage] = useState('')
@@ -19,7 +17,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
     const data = new FormData(event.currentTarget)
     const target = Number(data.get('target'))
     try {
-      const result = await reviewBills(store, target, undefined, import.meta.env.MODE === 'test' ? undefined : workerSearch)
+      const result = await reviewBills(store, target, undefined, import.meta.env.MODE === 'test' ? undefined : search)
         setOptions(result.options)
         setMessage(result.status === 'limited' ? 'Search incomplete. Only verified matches are shown.' :
           result.options.length ? 'Review a bill before saving.' : 'No exact match.')
@@ -48,7 +46,7 @@ export function BillPanel({ store }: { store: InventoryStore }) {
     <h2>Single bill</h2>
     {!options.length && <button disabled={busy} onClick={()=>{setMessage('');setManual(!manual)}}>
       {manual?'Automatic bill':'Manual bill'}</button>}
-    {manual && <ManualPanel store={store}/>}
+    {manual && manualPanel}
     {!manual && !options.length && <form onSubmit={preview}>
       <fieldset disabled={busy}>
         <label>Gross target (₹) <input name="target" type="number" min="1" required /></label>
